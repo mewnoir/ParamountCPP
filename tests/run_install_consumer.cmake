@@ -2,6 +2,9 @@ if(NOT DEFINED ParamountCPPBuildDir
     OR NOT DEFINED ParamountCPPExampleSourceDir
     OR NOT DEFINED ParamountCPPTestDir
     OR NOT DEFINED ParamountCPPGenerator
+    OR NOT DEFINED ParamountCPPCxxCompiler
+    OR NOT DEFINED ParamountCPPInstallBinDir
+    OR NOT DEFINED ParamountCPPInstallLibDir
     OR NOT DEFINED ParamountCPPCtestCommand)
     message(FATAL_ERROR "The install-consumer test is missing required configuration.")
 endif()
@@ -43,6 +46,7 @@ set(configure_command
     -B "${consumer_build_dir}"
     -G "${ParamountCPPGenerator}"
     "-DCMAKE_PREFIX_PATH=${install_dir}"
+    "-DCMAKE_CXX_COMPILER=${ParamountCPPCxxCompiler}"
 )
 
 if(DEFINED ParamountCPPGeneratorPlatform
@@ -106,6 +110,14 @@ set(test_command
 
 if(DEFINED ParamountCPPBuildType AND NOT ParamountCPPBuildType STREQUAL "")
     list(APPEND test_command -C "${ParamountCPPBuildType}")
+endif()
+
+if(WIN32)
+    set(ENV{PATH} "${install_dir}/${ParamountCPPInstallBinDir};$ENV{PATH}")
+elseif(APPLE)
+    set(ENV{DYLD_LIBRARY_PATH} "${install_dir}/${ParamountCPPInstallLibDir}:$ENV{DYLD_LIBRARY_PATH}")
+else()
+    set(ENV{LD_LIBRARY_PATH} "${install_dir}/${ParamountCPPInstallLibDir}:$ENV{LD_LIBRARY_PATH}")
 endif()
 
 execute_process(
