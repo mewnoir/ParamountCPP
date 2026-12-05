@@ -385,7 +385,7 @@ Registry destruction is not an application lifecycle event. It does not apply, s
 
 ## 13. Agreed Design Decisions
 
-The following decisions have been reviewed and selected. They establish architectural direction but do not yet define finalized public signatures or implementation details.
+The following decisions have been reviewed and selected. They define the initial implementation contract; public API refinements remain possible as real consumer use cases are validated.
 
 1. **Hybrid declaration model:** support both statically accessible Setting objects and Settings owned by runtime instances. Both forms use the same underlying Setting model and state.
 2. **External Setting ownership:** the consumer owns Setting objects. Registries do not own them.
