@@ -201,6 +201,10 @@ These are agreed architectural directions, not finalized public API signatures.
 - Kept snapshot capture, snapshot restoration, reset, and apply operations from implicitly advancing the saved baseline.
 - Kept `MarkSaved()` available for copy-only and non-equality-comparable value types; equality-based queries are constrained to equality-comparable types.
 - Added regression tests covering baseline transitions, reset behavior, independent default/saved comparisons, validator rejection, callback behavior, and copy-only values.
+- Added `SettingBase` dirty-state introspection so Registry can query heterogeneous Setting types without assuming equality support.
+- Added `Registry::GetDirtyStates()` with deterministic identifier ordering and an optional dirty result for non-equality-comparable types.
+- Added `Registry::MarkSaved(identifier)` to advance one registered Setting's baseline without invoking callbacks.
+- Deliberately omitted a bulk `MarkAllSaved()` operation because copying arbitrary value types can throw and would make a simple bulk operation partially commit its saved baselines.
 
 ### Current Foundation Commits
 
@@ -242,14 +246,13 @@ These are agreed architectural directions, not finalized public API signatures.
 
 ## Current Phase and Immediate Next Steps
 
-Current phase: API hardening and consumer validation. The Setting, Registry, Registration, callback, explicit application, dynamic access, category, and optional Setting-owned validation APIs are implemented. The Setting validation and Registry snapshot/restoration implementations passed local Windows x64 Debug and Release validation, including both CTest tests. The latest per-Setting dirty-state implementation is awaiting its six-configuration CI matrix and local validation.
+Current phase: API hardening and consumer validation. The Setting, Registry, Registration, callback, explicit application, dynamic access, category, and optional Setting-owned validation APIs are implemented. The Setting validation and Registry snapshot/restoration implementations passed local Windows x64 Debug and Release validation, including both CTest tests. Per-Setting dirty-state tracking passed the six-configuration GitHub Actions matrix. Registry dirty-state enumeration and per-identifier baseline updates are implemented in the current unvalidated change set.
 
 Immediate next steps:
 1. Run the full Debug and Release CI matrix for the Setting validation implementation.
 2. Have the user pull and validate the complete validation block on Windows x64 Debug and Release.
-3. Validate per-Setting dirty-state tracking with local Windows Debug and Release builds.
-4. Evaluate whether Registry-wide dirty enumeration and bulk saved-baseline updates are needed for consumer persistence workflows.
-5. Review bulk restore semantics using concrete consumer scenarios.
+3. Validate per-Setting and Registry dirty-state APIs with local Windows Debug and Release builds.
+4. Review bulk restore semantics using concrete consumer scenarios, including validation failures, callback exceptions, and rollback guarantees.
 
 ## Continuity Instructions
 

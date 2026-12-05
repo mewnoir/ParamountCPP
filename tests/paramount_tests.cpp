@@ -1139,6 +1139,69 @@ namespace
         Require(value.Get().Value == 20);
     }
 
+
+    void TestRegistryDirtyStateEnumeration()
+    {
+        Paramount::Setting<int> width{ "graphics.width", 1280 };
+        Paramount::Setting<bool> vsync{ "graphics.vsync", true };
+        Paramount::Setting<NonComparableValue> custom{
+            "custom.value",
+            NonComparableValue{ 1 }
+        };
+
+        Paramount::Registry registry;
+        auto widthRegistration = registry.Register(width);
+        auto vsyncRegistration = registry.Register(vsync);
+        auto customRegistration = registry.Register(custom);
+
+        auto states = registry.GetDirtyStates();
+        Require(states.size() == 3);
+        Require(states[0].Identifier == "custom.value");
+        Require(!states[0].IsDirty.has_value());
+        Require(states[1].Identifier == "graphics.vsync");
+        Require(states[1].IsDirty == false);
+        Require(states[2].Identifier == "graphics.width");
+        Require(states[2].IsDirty == false);
+
+        Require(width.Set(1920));
+        Require(vsync.Set(false));
+
+        states = registry.GetDirtyStates();
+        Require(states[0].Identifier == "custom.value");
+        Require(!states[0].IsDirty.has_value());
+        Require(states[1].IsDirty == true);
+        Require(states[2].IsDirty == true);
+    }
+
+    void TestRegistryMarkSaved()
+    {
+        Paramount::Setting<int> width{ "graphics.width", 1280 };
+        Paramount::Setting<bool> vsync{ "graphics.vsync", true };
+        Paramount::Registry registry;
+        auto widthRegistration = registry.Register(width);
+        auto vsyncRegistration = registry.Register(vsync);
+
+        int callbackCount = 0;
+        width.AddOnChanged(
+            [&](const int&, const int&)
+            {
+                ++callbackCount;
+            }
+        );
+
+        Require(width.Set(1920));
+        Require(vsync.Set(false));
+        Require(width.IsDirty());
+        Require(vsync.IsDirty());
+
+        Require(registry.MarkSaved("graphics.width"));
+        Require(!width.IsDirty());
+        Require(vsync.IsDirty());
+        Require(callbackCount == 1);
+
+        Require(!registry.MarkSaved("graphics.missing"));
+        Require(callbackCount == 1);
+    }
     void TestNonComparableValueAssignments()
     {
         Paramount::Setting<NonComparableValue> value{
@@ -1195,6 +1258,8 @@ int main()
     TestDirtyStateIsIndependentFromDefaultValue();
     TestDirtyStateWithCallbacksAndValidation();
     TestMarkSavedSupportsCopyOnlyValues();
+    TestRegistryDirtyStateEnumeration();
+    TestRegistryMarkSaved();
     TestNonComparableValueAssignments();
     return 0;
 }

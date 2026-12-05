@@ -216,6 +216,39 @@ The two queries are intentionally independent. A Setting may differ from its def
 
 Dirty and modified queries are available only when the value type supports equality comparison. `MarkSaved()` is available for every supported Setting value type, including copy-only and non-equality-comparable types.
 
+A Registry can enumerate the dirty state of all registered Settings and advance one Setting's saved baseline by identifier:
+
+```cpp
+for (const auto& state : registry.GetDirtyStates())
+{
+    if (!state.IsDirty.has_value())
+    {
+        // This value type does not support equality-based dirty tracking.
+        continue;
+    }
+
+    if (*state.IsDirty)
+    {
+        // Include this Setting in the persistence operation.
+    }
+}
+
+if (SaveConfiguration(registry.GetSnapshot()))
+{
+    for (const auto& state : registry.GetDirtyStates())
+    {
+        if (state.IsDirty.value_or(false))
+            registry.MarkSaved(state.Identifier);
+    }
+}
+```
+
+`GetDirtyStates()` returns every registered Setting in deterministic identifier order. `IsDirty` contains `true` or `false` for equality-comparable value types and `std::nullopt` when equality-based tracking is unavailable. Non-comparable Settings are not silently reported as clean.
+
+`Registry::MarkSaved(identifier)` returns `false` if the identifier is not registered. Otherwise it advances only that Setting's saved baseline and returns `true`. It does not modify the current value or invoke callbacks.
+
+There is intentionally no `MarkAllSaved()` operation. A bulk operation that copies several arbitrary user-defined value types could throw after updating only part of the Registry, creating an ambiguous persistence baseline. Consumers should mark the successfully persisted Settings individually and handle any exception explicitly. A future batch API would need a stronger, well-defined exception-safety contract.
+
 ## Persistence Boundary
 
 ParamountCPP does not read or write configuration files. A consumer serializes `RegistrySnapshot` entries using its chosen format and storage system. The snapshot is a transport-neutral value container, not a serialization format or a persistent storage contract.

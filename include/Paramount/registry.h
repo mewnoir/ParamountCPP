@@ -26,6 +26,12 @@ namespace Paramount
         std::vector<SettingSnapshotEntry> Entries;
     };
 
+    struct SettingDirtyState
+    {
+        std::string Identifier;
+        std::optional<bool> IsDirty;
+    };
+
     struct CategoryMetadata
     {
         std::string DisplayName;
@@ -230,6 +236,34 @@ namespace Paramount
         {
             SettingBase* setting = Find(entry.Identifier);
             return setting && setting->SetValue(entry.Value);
+        }
+
+        std::vector<SettingDirtyState> GetDirtyStates() const
+        {
+            std::vector<SettingDirtyState> states;
+            states.reserve(m_State->Settings.size());
+
+            for (const auto& [identifier, entry] : m_State->Settings)
+            {
+                states.push_back(
+                    SettingDirtyState{
+                        identifier,
+                        entry.Setting->GetDirtyState()
+                    }
+                );
+            }
+
+            return states;
+        }
+
+        bool MarkSaved(std::string_view identifier)
+        {
+            SettingBase* setting = Find(identifier);
+            if (!setting)
+                return false;
+
+            setting->MarkSaved();
+            return true;
         }
 
         bool Apply(std::string_view identifier)

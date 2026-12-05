@@ -102,6 +102,8 @@ namespace Paramount
         virtual std::type_index GetType() const noexcept = 0;
         virtual std::any GetValue() const = 0;
         virtual bool SetValue(const std::any& value) = 0;
+        virtual std::optional<bool> GetDirtyState() const = 0;
+        virtual void MarkSaved() = 0;
         virtual void Apply() = 0;
 
     private:
@@ -160,9 +162,17 @@ namespace Paramount
             return !(m_Value == m_SavedValue);
         }
 
-        void MarkSaved()
+        void MarkSaved() override
         {
             m_SavedValue = m_Value;
+        }
+
+        std::optional<bool> GetDirtyState() const override
+        {
+            if constexpr (Detail::EqualityComparable<T>)
+                return IsDirty();
+
+            return std::nullopt;
         }
 
         void SetValidator(Validator validator)
