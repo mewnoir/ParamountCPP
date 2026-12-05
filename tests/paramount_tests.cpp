@@ -652,10 +652,59 @@ namespace
         Require(explicitSetting.GetCategoryPath() == "graphics.display");
     }
 
+    struct CopyOnlyValue
+    {
+        explicit CopyOnlyValue(int value)
+            : Value{ value }
+        {
+        }
+
+        CopyOnlyValue(const CopyOnlyValue&) = default;
+        CopyOnlyValue& operator=(const CopyOnlyValue&) = default;
+
+        CopyOnlyValue(CopyOnlyValue&&) = delete;
+        CopyOnlyValue& operator=(CopyOnlyValue&&) = delete;
+
+        int Value = 0;
+    };
+
+    static_assert(std::is_copy_constructible_v<CopyOnlyValue>);
+    static_assert(std::is_copy_assignable_v<CopyOnlyValue>);
+    static_assert(!std::is_move_constructible_v<CopyOnlyValue>);
+    static_assert(!std::is_move_assignable_v<CopyOnlyValue>);
+
     struct NonComparableValue
     {
         int Value = 0;
     };
+
+    void TestCopyOnlyValueSupport()
+    {
+        CopyOnlyValue defaultValue{ 10 };
+        Paramount::Setting<CopyOnlyValue> setting{
+            "custom.copy_only",
+            defaultValue
+        };
+
+        Paramount::Registry registry;
+        auto registration = registry.Register(setting);
+
+        Require(setting.Get().Value == 10);
+
+        CopyOnlyValue updatedValue{ 20 };
+        Require(setting.Set(updatedValue));
+        Require(setting.Get().Value == 20);
+
+        Require(setting.Reset());
+        Require(setting.Get().Value == 10);
+
+        Require(registry.Set("custom.copy_only", std::any{ updatedValue }));
+        Require(setting.Get().Value == 20);
+
+        const auto retrievedValue = registry.Get<CopyOnlyValue>("custom.copy_only");
+        Require(retrievedValue.has_value());
+        Require(retrievedValue->Value == 20);
+    }
 
     void TestNonComparableValueAssignments()
     {
@@ -701,6 +750,7 @@ int main()
     TestBulkApplicationStopsAfterException();
     TestAutomaticCategoryLifetime();
     TestIdentifierAndCategoryValidation();
+    TestCopyOnlyValueSupport();
     TestNonComparableValueAssignments();
     return 0;
 }
