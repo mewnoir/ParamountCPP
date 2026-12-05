@@ -174,7 +174,9 @@ The initial runtime representation is std::any with exact type matching. Setting
 
 A Registry can capture the current values of all registered Settings in a format-independent snapshot.
 
-A snapshot contains one entry per registered Setting. Each entry stores the Setting identifier and a copy of its current value in `std::any`. Entries are enumerated in deterministic, case-sensitive identifier order. The snapshot owns its copied values and does not retain references to the source Registry or Setting objects.
+A snapshot contains one entry per registration that remains active while its value is captured. Each entry stores the Setting identifier and a copy of its current value in `std::any`. Entries are enumerated in deterministic, case-sensitive identifier order. The snapshot owns its copied values and does not retain references to the source Registry or Setting objects.
+
+Snapshot enumeration first captures identifier and registration-identity pairs. It then reads each value without holding a Registry container iterator and verifies that the same registration remains active before adding the entry. This allows user-defined value copy constructors to unregister or replace registrations without invalidating the active enumeration. Registrations removed or replaced during their own value capture are omitted from the resulting snapshot.
 
 Snapshots intentionally contain values only. They do not capture category metadata, callbacks, validators, default values, application state, or persistence metadata. The consumer chooses how to encode each identifier and value in its own serialization format.
 
@@ -202,7 +204,9 @@ The two queries require equality-comparable value types. This avoids inventing a
 
 The consumer should call `MarkSaved()` only after successfully persisting the corresponding value. ParamountCPP does not infer successful persistence from snapshot creation or application.
 
-A Registry exposes `GetDirtyStates()` to enumerate every registered Setting in deterministic identifier order. Each result contains the identifier and an optional dirty flag. The flag is present for equality-comparable value types and absent for types that cannot support equality-based tracking. This prevents non-comparable values from being silently treated as clean.
+A Registry exposes `GetDirtyStates()` to enumerate registered Settings in deterministic identifier order. Each result contains the identifier and an optional dirty flag. The flag is present for equality-comparable value types and absent for types that cannot support equality-based tracking. This prevents non-comparable values from being silently treated as clean.
+
+Dirty-state enumeration captures registration identities before evaluating user-defined equality operators. It does not hold Registry iterators while those operators execute and rechecks each registration before adding its result. A Setting unregistered or replaced during its own dirty-state evaluation is omitted.
 
 A Registry also exposes `MarkSaved(identifier)` to advance one registered Setting's saved baseline by identifier. It returns `false` for an unknown identifier and otherwise delegates to the Setting. It does not invoke callbacks or change the current value.
 
