@@ -61,22 +61,65 @@ The identifier is the runtime lookup key. Its uniqueness scope must be defined b
 
 The library must define whether identifiers are case-sensitive and how invalid or duplicate identifiers are reported. These details remain open.
 
-### 4.2 Registry or Manager
+### 4.2 Registry
 
-A registry (the final public name is undecided) coordinates the collection of registered settings.
+A registry coordinates a collection of registered settings and provides dynamic access to them.
 
-Its responsibilities may include:
+Its responsibilities include:
 
 - Registering and unregistering settings.
-- Enforcing identifier uniqueness.
+- Enforcing identifier uniqueness within that registry.
 - Finding settings by identifier.
 - Enumerating registered settings.
-- Providing a common state for static and dynamic access.
-- Coordinating bulk operations and lifecycle notifications.
+- Providing a common state for dynamic access and bulk operations.
 
-The registry should not own unrelated application services.
+A registry does not own the Setting objects registered with it. It stores non-owning associations to externally owned settings.
 
-A key design decision is whether the registry owns setting objects, observes externally owned setting declarations, or uses a hybrid model. The selected model must make destruction and registration lifetime safe and predictable.
+A Setting may be registered with multiple independent registries at the same time. Each registry maintains its own identifier namespace and registration records. Registering the same Setting in multiple registries does not duplicate its value or callbacks.
+
+Within one registry:
+
+- Registering the same Setting more than once is rejected.
+- Registering different settings with the same identifier is rejected.
+- A registration in another registry is independent and does not conflict.
+
+The final public name and exact lookup/error APIs remain subject to review.
+
+### 4.2.1 Registration
+
+Registering a Setting produces a separate RAII connection, provisionally named `Registration`.
+
+The Registration represents one association between one Setting and one Registry. It does not own the Setting or the Registry.
+
+The intended contract is:
+
+- Registration is non-copyable and movable.
+- Destroying an active Registration unregisters that association.
+- Moving a Registration transfers its responsibility without duplicating the association.
+- A Registration is associated with exactly one Registry and one Setting.
+- A Registration that outlives its Registry becomes inactive and can subsequently be destroyed safely.
+- A Registration does not become active again if another Registry is later created.
+
+The consumer must ensure that each Setting remains alive while any Registration referring to it is active. Destroying a Setting while one or more registrations remain active violates the lifetime contract and is unsupported.
+
+The registry's internal registration identity must be distinct from the Setting's public string identifier. This allows each connection to be removed independently and prevents an old connection from accidentally removing a later registration that reuses an identifier.
+
+### 4.2.2 Registry lifetime
+
+A Registry owns a small internal control state. Registration objects retain non-owning, weak references to that state.
+
+When the Registry is destroyed, its control state is invalidated. Any Registration objects that outlive it become inactive. Their later destruction must not access the destroyed Registry.
+
+The shared control mechanism protects the lifetime of the Registry's registration state only. It does not extend the lifetime of registered Setting objects and does not make Registry operations thread-safe.
+
+Registry destruction is infrastructure cleanup only. It must not:
+
+- Invoke Setting change callbacks.
+- Apply settings to the consuming application.
+- Save or serialize values.
+- Destroy or modify registered Setting objects.
+
+Concurrent destruction and use of a Registry are not guaranteed to be safe unless a future thread-safety contract explicitly provides that guarantee.
 
 ### 4.3 Static Access
 
@@ -112,7 +155,21 @@ Expected capabilities include:
 
 Type mismatches, missing identifiers, and invalid values must be reported explicitly. The library should not silently coerce arbitrary types.
 
-The representation used for runtime values is open. Candidate approaches include type-erased values with checked typed access, a constrained value variant, or another mechanism. The choice should account for extensibility, ABI expectations, implementation complexity, and the set of supported value types.
+The representation used for runtime values is open. Candidate approaches include type-erased values with checked typed access, a constrained value variant, or another mechanism. The choice should account for extensibility, implementation complexity, and the set of supported value types.
+
+### 4.5 Categories and Grouping
+
+Settings should support logical categories and potentially nested grouping so consumers can organize configuration interfaces and serialize values into hierarchical structures.
+
+The core library must expose category information without depending on a serialization format. For example, a consumer should be able to use category metadata to produce nested JSON, XML, YAML, or another representation.
+
+The category model is not yet decided. Options include:
+
+- Deriving hierarchy from a setting identifier such as `graphics.resolution.width`.
+- Assigning explicit category metadata independently of the setting identifier.
+- Supporting both approaches with clearly defined precedence and conflict rules.
+
+The design must also decide whether categories are only organizational metadata or can carry their own metadata and behavior. Category identity, nesting, enumeration, and behavior when categories are empty or reused remain open questions.
 
 ## 5. Value and Type Model
 
@@ -190,7 +247,37 @@ The API must permit these cases independently:
 
 A convenience operation may combine steps only if its behavior is explicit and it does not remove access to the individual operations.
 
-## 7. Callbacks and Lifetime
+## 7. Ownership, Registration, Callbacks, and Lifetime
+
+The currently agreed ownership direction is:
+
+- A Setting object owns its value and setting-specific state, including its metadata and callbacks.
+- The consumer owns each Setting object and controls its C++ lifetime.
+- A Registry does not own registered Setting objects. It maintains non-owning associations.
+- A Registry owns its internal registration control state.
+- A Registration is an RAII connection representing one Setting-to-Registry association.
+
+### 7.1 Registration contract
+
+Registration is expected to be non-copyable and movable. Destroying an active Registration removes its association from its Registry. Moving it transfers that responsibility.
+
+A Setting may be registered in multiple Registries simultaneously. Each association has an independent Registration and can be removed without affecting the other Registries.
+
+The consumer must keep a Setting alive until all active Registrations referring to it have been destroyed. The library does not extend the Setting's lifetime or automatically detect premature Setting destruction.
+
+Duplicate registration of the same Setting within one Registry is rejected. Different Settings with the same identifier in one Registry are also rejected. Identifier uniqueness is scoped to an individual Registry.
+
+### 7.2 Registry control-state lifetime
+
+A Registry owns an internal control state. Registration objects hold weak references to that state rather than owning the Registry.
+
+Destroying a Registry invalidates its control state. Registration objects that remain alive become inactive; destroying them later is harmless and must not access the destroyed Registry. A later Registry instance does not reactivate old Registration objects.
+
+The shared control state exists only to make the Registry/Registration lifetime relationship safe. It does not own Setting objects and does not imply thread safety.
+
+Registry destruction is cleanup only. It must not invoke setting callbacks, apply values, persist data, or destroy settings.
+
+### 7.3 Callback contract
 
 Callbacks are integration points, not a substitute for a defined lifecycle.
 
@@ -203,11 +290,10 @@ Before implementation, specify:
 - Whether callbacks can register other callbacks.
 - Re-entrancy rules.
 - Exception and error propagation.
-- Destruction behavior when a setting or manager is removed.
 - Whether callback invocation is synchronous.
 - Thread-safety guarantees.
 
-No callback should be allowed to retain an undocumented reference to a temporary value or an object whose lifetime is not guaranteed.
+No callback should retain an undocumented reference to a temporary value or an object whose lifetime is not guaranteed.
 
 The initial implementation should prefer a simple, documented execution model over implicit asynchronous behavior.
 
@@ -281,51 +367,71 @@ Public naming and header organization should be reviewed as the API takes shape.
 
 The following sequence is a conceptual model, not a finalized API:
 
-1. Define settings and their identifiers, types, and initial values.
-2. Make settings available to a registry or manager.
-3. Validate registration and identifier uniqueness.
-4. Read and modify values through static or dynamic access.
-5. Notify consumers about successful modifications according to the callback contract.
-6. Explicitly apply values when the application requests it.
-7. Explicitly enumerate and persist values when the application requests it.
-8. Restore values through a defined validation path when loading.
-9. Explicitly apply restored values if required by the application.
-10. Unregister or destroy settings according to documented ownership rules.
+1. Define Setting objects and their identifiers, types, initial values, and optional metadata.
+2. Create one or more Registries as needed by the consuming application.
+3. Register externally owned Settings, receiving one RAII Registration per association.
+4. Validate registration and identifier uniqueness within each Registry.
+5. Read and modify values through static or dynamic access.
+6. Notify consumers about successful modifications according to the callback contract.
+7. Explicitly apply values when the application requests it.
+8. Explicitly enumerate and persist values when the application requests it.
+9. Restore values through a defined validation path when loading.
+10. Explicitly apply restored values if required by the application.
+11. Destroy Registration objects to unregister individual associations, or destroy a Registry to invalidate all of its remaining connections.
+12. Destroy Setting objects only after all their active Registrations have been destroyed.
 
-The same setting state must be visible through both static and dynamic access throughout its lifetime.
+The same Setting state must be visible through every Registry in which it is registered. Registries remain independent: operations on one Registry do not implicitly operate on registrations in another Registry.
 
-## 13. Open Design Decisions
+Registry destruction is not an application lifecycle event. It does not apply, save, or otherwise modify settings.
 
-The following decisions must be resolved before substantial implementation:
+## 13. Agreed Design Decisions
 
-1. **Ownership:** Does the registry own settings, do setting objects own their state, or is there a hybrid?
-2. **Declaration model:** What is the ergonomic and safe way to declare statically accessible settings?
+The following decisions have been reviewed and selected. They establish architectural direction but do not yet define finalized public signatures or implementation details.
+
+1. **Hybrid declaration model:** support both statically accessible Setting objects and Settings owned by runtime instances. Both forms use the same underlying Setting model and state.
+2. **External Setting ownership:** the consumer owns Setting objects. Registries do not own them.
+3. **Non-owning registration:** a Registry stores non-owning associations to externally owned Settings.
+4. **RAII registration:** registration returns a non-copyable, movable Registration object. Destroying it unregisters its association.
+5. **Multiple Registries:** one Setting may be registered with multiple independent Registries simultaneously.
+6. **Registry-local uniqueness:** duplicate Setting registrations and duplicate identifiers are rejected within one Registry. Different Registries have independent identifier namespaces.
+7. **Explicit Setting lifetime contract:** the consumer must keep each Setting alive while any Registration referring to it remains active. Premature Setting destruction is unsupported.
+8. **Shared Registry control state:** a Registry owns its internal control state; Registration objects retain weak references to it.
+9. **Registry invalidation:** destroying a Registry invalidates its remaining Registration objects. Their later destruction is harmless. They do not reactivate against future Registries.
+10. **Cleanup-only Registry destruction:** destroying a Registry does not invoke callbacks, apply settings, save values, or destroy Setting objects.
+
+## 14. Open Design Decisions
+
+The following questions remain unresolved and should be addressed before substantial implementation:
+
+1. **Declaration API:** What is the ergonomic and safe public syntax for static declarations and instance-owned settings?
+2. **Categories:** Should categories be derived from identifiers, explicitly assigned as metadata, or support both? Should categories be hierarchical, and can they carry their own metadata?
 3. **Dynamic value representation:** How are runtime types and values represented?
 4. **Supported types:** Which built-in and user-defined types are supported initially?
-5. **Registration scope:** Is there one registry, multiple independent registries, or a default registry plus explicit instances?
-6. **Identifier rules:** Are identifiers case-sensitive, and how are duplicates handled?
-7. **Callbacks:** Are callbacks per setting, per registry, or both? What is their execution and error model?
-8. **Application:** Is apply performed per setting, in bulk, or through both mechanisms?
-9. **Persistence access:** What is the smallest API that supports enumeration, typed reads, and restoration without imposing a format?
-10. **Validation:** How are constraints and rejected values represented?
-11. **Change tracking:** Is dirty-state tracking needed, and relative to which baseline?
+5. **Identifier rules:** Are identifiers case-sensitive, and what syntax is valid?
+6. **Callbacks:** Are callbacks per Setting, per Registry, or both? What are their execution, re-entrancy, and error semantics?
+7. **Application:** Is apply performed per Setting, in bulk, or through both mechanisms?
+8. **Persistence access:** What is the smallest API that supports enumeration, typed reads, and restoration without imposing a format?
+9. **Validation:** How are constraints and rejected values represented?
+10. **Change tracking:** Is dirty-state tracking needed, and relative to which baseline?
+11. **Bulk operations:** Are they atomic, best-effort, or partially successful? How are results reported?
 12. **Thread safety:** What guarantees are realistic for the first release?
 13. **Error model:** How do public operations communicate failures?
-
-These are design questions, not implied commitments. They should be resolved based on concrete usage examples before public signatures are fixed.
+14. **Registration failure model:** How are duplicate registrations and other registration failures represented in the public API?
+15. **Static initialization:** How will static declarations avoid fragile cross-translation-unit initialization and destruction ordering?
 
 ## 14. Recommended Design Review Sequence
 
 To keep the API focused, review the architecture in this order:
 
-1. Define representative usage scenarios for static and dynamic access.
-2. Decide ownership, registry scope, and setting lifetime.
-3. Decide the type-erasure and supported-type model.
-4. Define modification, callback, and validation semantics.
-5. Define explicit application behavior.
-6. Define persistence enumeration and restoration.
-7. Define bulk operations, errors, and thread-safety guarantees.
-8. Derive public classes, templates, functions, and headers from the agreed behavior.
-9. Add API examples and focused tests before expanding implementation.
+1. Define representative usage scenarios for static declarations, instance-owned settings, and dynamic access.
+2. Design category identity, hierarchy, metadata, and the relationship between categories and setting identifiers.
+3. Decide the declaration API and static initialization strategy.
+4. Decide the type-erasure and supported-type model.
+5. Define modification, callback, and validation semantics.
+6. Define explicit application behavior.
+7. Define persistence enumeration and restoration.
+8. Define bulk operations, errors, and thread-safety guarantees.
+9. Derive public classes, templates, functions, and headers from the agreed behavior.
+10. Add API examples and focused tests before expanding implementation.
 
 No substantial settings implementation should begin until the central ownership, access, and lifecycle decisions have been reviewed.
