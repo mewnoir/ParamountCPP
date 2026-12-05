@@ -21,6 +21,25 @@ namespace ApplicationSettings
 }
 ```
 
+For settings that should be initialized on first use, use a function-local static accessor:
+
+```cpp
+namespace ApplicationSettings
+{
+    Paramount::Setting<int>& GetAutosaveInterval()
+    {
+        static Paramount::Setting<int> setting{
+            "application.autosave_interval",
+            300
+        };
+
+        return setting;
+    }
+}
+```
+
+Since C++11, initialization of a function-local static is thread-safe. This avoids depending on cross-translation-unit dynamic initialization order. The returned reference remains valid until program shutdown.
+
 They can also be members of an application-owned object:
 
 ```cpp
@@ -35,6 +54,16 @@ public:
 ```
 
 A Setting owns its value, default value, and callbacks. The application owns the Setting object itself.
+
+Choose the declaration pattern according to ownership and initialization needs:
+
+- Use an `inline` namespace-scope Setting for simple application-wide settings declared in a header.
+- Use a function-local static accessor when lazy initialization or cross-translation-unit initialization order matters.
+- Use an instance member when each application, profile, session, or component instance needs independent state.
+
+Avoid making a global Registry depend on global Setting initialization. Prefer constructing the Registry in an application-owned object or in `main`, then registering Settings explicitly. Do not use a Setting constructor to access other global objects whose initialization order may be unspecified.
+
+A Setting's lifetime must also cover every active Registration. Static storage duration often makes this straightforward, but it does not make destruction-order dependencies safe automatically. In particular, avoid callbacks that capture shorter-lived objects by reference unless those callbacks are removed before the captured objects are destroyed.
 
 ## Register Settings
 
