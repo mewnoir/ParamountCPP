@@ -210,7 +210,7 @@ if (ApplicationSettings::WindowWidth.IsDirty())
 }
 ```
 
-`SaveConfiguration` above represents consumer-owned persistence code, not a ParamountCPP function. Call `MarkSaved()` only after the consumer has successfully saved the relevant value. Marking a Setting as saved does not serialize, apply, or modify its current value and does not invoke callbacks.
+`SaveConfiguration` above represents consumer-owned persistence code, not a ParamountCPP function. Call `MarkSaved()` only after the consumer has successfully saved the relevant value. It prepares a replacement baseline before committing it, so a copy failure leaves the previous baseline intact. Marking a Setting as saved does not serialize, apply, or modify its current value and does not invoke callbacks.
 
 The two queries are intentionally independent. A Setting may differ from its default while being clean because that value was saved. Conversely, resetting a Setting to its default may make it unmodified but dirty if the saved value was different.
 
