@@ -219,6 +219,15 @@ These are agreed architectural directions, not finalized public API signatures.
 - Snapshot entries are copied before restoration; registration identities are rechecked before each mutation to prevent callbacks from redirecting later entries to replacement Settings.
 - Added `SnapshotRestoreStatus::RegistrationChanged` with partial progress reporting when a callback removes or replaces a pending registration.
 
+### Reentrant Validator and Registry Enumeration Safety
+
+- Copy the active Setting validator before invocation so clearing or replacing the stored validator cannot destroy the callable currently executing.
+- Capture Registry registration identities before snapshot value copies and dirty-state comparisons.
+- Avoid holding Registry map iterators while invoking user-defined copy constructors or equality operators.
+- Recheck registration identity after each user-defined operation and omit entries whose registration was removed or replaced during evaluation.
+- Added regression tests for validator self-clearing, snapshot value-copy unregistration, and dirty-state comparison unregistration.
+- Documented the behavior and the validator restriction against mutating the Setting value during validation.
+
 ### Identifier Exhaustion Safety
 
 - Added a shared monotonic identifier allocator for Registry registrations and Setting callbacks.
@@ -276,12 +285,12 @@ These are agreed architectural directions, not finalized public API signatures.
 
 ## Current Phase and Immediate Next Steps
 
-Current phase: API hardening and consumer validation. The Setting, Registry, Registration, callback, explicit application, dynamic access, category, validation, snapshot restoration, and dirty-state APIs are implemented. Snapshot restoration reentrancy hardening passed all six CI configurations. Setting mutation now prepares callback arguments before assigning the value, and `MarkSaved()` commits a replacement baseline only after its copy succeeds. Registration and callback identifiers now fail explicitly after exhausting their nonzero identifier space instead of wrapping and reusing identities. The current branch head `0c56b0ca60ac1ac207ffa84d581bb933f348a20e` passed all six CI configurations. The user also confirmed local Windows x64 Debug and Release builds and both CTest tests in each configuration.
+Current phase: API hardening and consumer validation. The Setting, Registry, Registration, callback, explicit application, dynamic access, category, validation, snapshot restoration, and dirty-state APIs are implemented. Setting mutation prepares notification data before changing the stored value, and saved baselines are committed only after replacement copies succeed. Registration and callback identifiers fail explicitly when their nonzero identifier spaces are exhausted. Registry snapshot and dirty-state enumeration now capture registration identities and recheck them around user-defined value operations, avoiding iterator invalidation when copy constructors or equality operators unregister or replace registrations. Active validators are copied before invocation so clearing or replacing a validator during its own execution cannot destroy the callable. Regression tests cover these reentrant cases. The prior branch head `641caaa321756c55173964b34b496ea6eed7d3e7` passed all six CI configurations; this new work is awaiting CI validation.
 
 Immediate next steps:
-1. Review Registry and Registration lifecycle edge cases, including re-entrant bulk operations and registration replacement.
-2. Audit the complete public API for exception guarantees, invalid states, and header self-sufficiency.
-3. Stabilize the initial API foundation and then review consumer-facing ergonomics before considering 1.0 readiness.
+1. Validate the reentrant validator and Registry enumeration changes across all CI configurations.
+2. Continue auditing Registry operations for exception guarantees, invalid states, and header self-sufficiency.
+3. Review consumer-facing API ergonomics before considering 1.0 readiness.
 
 ## Continuity Instructions
 
