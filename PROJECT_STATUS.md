@@ -245,6 +245,13 @@ These are agreed architectural directions, not finalized public API signatures.
 - Changed the saved-value baseline to replacement storage so `MarkSaved()` can prepare a copy before committing it.
 - Added a regression test proving that a failed saved-value copy leaves the previous dirty baseline intact.
 
+### Registry Bulk Application Semantics
+
+- Confirmed that `Registry::ApplyAll()` captures the registrations present at operation start and processes them in deterministic identifier order.
+- Confirmed that registrations added during a callback are deferred to a later bulk application, while registrations removed or replaced before their turn are skipped.
+- Documented that bulk application is not transactional: completed callback effects remain when a later callback throws, and execution stops without invoking later callbacks or Settings.
+- Added a dedicated CTest executable covering partial completion after an apply callback exception and successful subsequent application after removing the failing callback.
+
 ### Callable Dispatch Lifetime and Copy Safety
 
 - Store change callbacks, apply callbacks, and validators behind shared ownership.
@@ -273,6 +280,7 @@ These are agreed architectural directions, not finalized public API signatures.
 - A follow-up regression test now checks that copy-only value types satisfy the documented copy-constructible/copy-assignable contract through direct mutation, reset, dynamic mutation, and typed Registry reads.
 - GitHub Actions passed all six configurations: Windows x64, Linux, and macOS in both Debug and Release, including the installed-package consumer test.
 - The user confirmed Windows x64 Debug and Release configure/build succeeded, both CTest tests passed in each configuration, and the Debug install completed successfully.
+- The user confirmed the corrected Registry in-flight operation block at commit `4bd2be4` configured and built successfully in Windows x64 Debug and Release, with both existing CTest tests passing in each configuration.
 
 ## Initial API Implementation
 
@@ -299,13 +307,13 @@ These are agreed architectural directions, not finalized public API signatures.
 Current phase: API hardening and consumer validation. The Setting, Registry, Registration, callback, explicit application, dynamic access, category, validation, snapshot restoration, and dirty-state APIs are implemented. Setting mutation prepares notification data before changing the stored value, and saved baselines are committed only after replacement copies succeed. Registration and callback identifiers fail explicitly when their nonzero identifier spaces are exhausted. Registry snapshot, dirty-state enumeration, and typed reads preserve registration identity around user-defined value operations. Change callbacks, apply callbacks, and validators are now stored behind shared ownership: dispatch snapshots copy shared references rather than user-defined callable targets, and an active validator remains alive if it is cleared or replaced during invocation. The Setting lifetime contract now explicitly covers in-flight Registry operations and callback or validator dispatch, not only active Registrations. Regression coverage verifies that dispatch and validation do not copy callable targets. The preceding Registry reentrancy and standalone-header block was validated locally by the user in Windows x64 Debug and Release, with both CTest tests passing in each configuration. The shared callable ownership block was also validated locally by the user in Windows x64 Debug and Release, with both CTest tests passing in each configuration.
 
 Immediate next steps:
-1. Complete the Registry operation/lifetime and exception-guarantee audit, including bulk-operation behavior and the documented in-flight Setting lifetime requirement.
-2. Review consumer-facing API ergonomics before considering 1.0 readiness.
-3. Reassess the public API and documentation for 1.0 scope without adding speculative features.
+1. Complete the consumer-facing API ergonomics review and identify any concrete friction in realistic application usage.
+2. Reassess the public API and documentation for 1.0 scope without adding speculative features.
+3. Review cross-platform CI coverage and perform a final public-header and installed-consumer audit.
 
 The latest callable ownership block changes private Setting storage for change callbacks, apply callbacks, and validators from directly stored `std::function` objects to shared ownership. Callback dispatch snapshots now copy only shared references, avoiding user-defined callable copy constructors during dispatch preparation. Validator invocation retains the active callable even when it is cleared or replaced reentrantly. The public API signatures remain unchanged. Regression tests track callable copy counts across change dispatch, apply dispatch, and validation. The user validated this block locally in Windows x64 Debug and Release; configure, build, and both CTest tests passed in each configuration. GitHub Actions run `47577254590` failed before any matrix job steps started; all six jobs had no step records or downloadable logs, and rerunning them produced the same pre-step failure. This run provides no compilation or test result.
 
-The subsequent Registry in-flight operation audit added regression coverage for `RestoreValue`, `RestoreSnapshot`, and `MarkSaved` when the current Setting unregisters during its operation. The current operation completes while the Setting remains alive. The first local validation attempt exposed a test declaration-order error: `ReentrantCopyValue` was defined after the test that used it. The type definition has now been moved before that test. The corrected block is pending local validation.
+The subsequent Registry in-flight operation audit added regression coverage for `RestoreValue`, `RestoreSnapshot`, and `MarkSaved` when the current Setting unregisters during its operation. The current operation completes while the Setting remains alive. The first local validation attempt exposed a test declaration-order error: `ReentrantCopyValue` was defined after the test that used it. The type definition has now been moved before that test. The corrected block was validated by the user in Windows x64 Debug and Release: configure and build succeeded, and both CTest tests passed in each configuration.
 
 ## Continuity Instructions
 
