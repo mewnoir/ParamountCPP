@@ -201,7 +201,8 @@ These are agreed architectural directions, not finalized public API signatures.
 
 ## Initial API Implementation
 
-- Added the public `Setting<T>` type with default/current values, typed access, reset, and change callbacks.
+- Added the public `Setting<T>` type in `include/Paramount/setting.h` with default/current values, typed access, reset, and change callbacks.
+- Added `include/Paramount/registry.h` for Registry, Registration, category metadata, and hierarchical enumeration; `paramount.h` is the public umbrella header.
 - Added non-owning Registry registration through movable RAII `Registration` objects.
 - Added Registry-local identifier uniqueness and support for one Setting registered in multiple Registries.
 - Added exact-type dynamic reads and writes through `std::any`.
@@ -209,6 +210,7 @@ These are agreed architectural directions, not finalized public API signatures.
 - Added automatic and explicit category assignment, Registry-scoped category metadata, explicit empty categories, and hierarchical enumeration.
 - Added strict ASCII identifier/category validation and case-sensitive lookup.
 - Added a dependency-free CTest executable covering the initial API.
+- Added a GitHub Actions build-and-test matrix for Windows, Linux, and macOS Debug configurations.
 - The code has not yet been compiled or executed in the user's local environment.
 
 ## Current Phase and Immediate Next Steps
@@ -243,7 +245,7 @@ At the start of a future ParamountCPP session:
 2. Check the latest commit, current branch, and working-tree state before proposing repository changes.
 3. Confirm the current phase, immediate task, and validation status from this file.
 4. Review the relevant source and CMake files rather than relying on assumptions from another project.
-5. Treat `docs/ARCHITECTURE.md` as a proposal until the user approves the relevant decisions.
+5. Treat the agreed and implemented decisions in `docs/ARCHITECTURE.md` as the current contract; review proposed changes against concrete use cases.
 6. Do not repeat completed work or validations unless new changes make them necessary.
 7. Keep the project architecture and API decisions consistent with the principles documented here.
 8. Update this file whenever meaningful progress, validation status, or the plan changes.
