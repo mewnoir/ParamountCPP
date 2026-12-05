@@ -652,6 +652,149 @@ namespace
         Require(explicitSetting.GetCategoryPath() == "graphics.display");
     }
 
+    void TestValidation()
+    {
+        Paramount::Setting<int> setting{
+            "graphics.render_scale",
+            10
+        };
+
+        int changeCount = 0;
+        setting.AddOnChanged(
+            [&](const int&, const int&)
+            {
+                ++changeCount;
+            }
+        );
+
+        Require(!setting.HasValidator());
+
+        setting.SetValidator(
+            [](const int& value) -> std::optional<std::string>
+            {
+                if (value < 1 || value > 20)
+                    return "Render scale must be between 1 and 20.";
+
+                return std::nullopt;
+            }
+        );
+
+        Require(setting.HasValidator());
+        Require(setting.Set(15));
+        Require(setting.Get() == 15);
+        Require(changeCount == 1);
+
+        RequireThrows(
+            [&]
+            {
+                setting.Set(25);
+            }
+        );
+        Require(setting.Get() == 15);
+        Require(changeCount == 1);
+
+        Paramount::Registry registry;
+        auto registration = registry.Register(setting);
+
+        RequireThrows(
+            [&]
+            {
+                registry.Set("graphics.render_scale", std::any{ 30 });
+            }
+        );
+        Require(setting.Get() == 15);
+        Require(changeCount == 1);
+
+        Require(registry.Set("graphics.render_scale", std::any{ 18 }));
+        Require(setting.Get() == 18);
+        Require(changeCount == 2);
+
+        Require(setting.Reset());
+        Require(setting.Get() == 10);
+        Require(changeCount == 3);
+
+        setting.ClearValidator();
+        Require(!setting.HasValidator());
+        Require(setting.Set(100));
+        Require(setting.Get() == 100);
+        Require(changeCount == 4);
+    }
+
+    void TestValidatorInstallationAndExceptions()
+    {
+        Paramount::Setting<int> setting{
+            "audio.volume",
+            50
+        };
+
+        RequireThrows(
+            [&]
+            {
+                setting.SetValidator(
+                    [](const int& value) -> std::optional<std::string>
+                    {
+                        if (value < 0 || value > 40)
+                            return "Volume is outside the supported range.";
+
+                        return std::nullopt;
+                    }
+                );
+            }
+        );
+
+        Require(!setting.HasValidator());
+        Require(setting.Get() == 50);
+
+        setting.SetValidator(
+            [](const int&) -> std::optional<std::string>
+            {
+                throw std::runtime_error{ "Validator failure." };
+            }
+        );
+
+        RequireThrows(
+            [&]
+            {
+                setting.Set(60);
+            }
+        );
+        Require(setting.Get() == 50);
+
+        RequireThrows(
+            [&]
+            {
+                setting.SetValidator({});
+            }
+        );
+        Require(setting.HasValidator());
+    }
+
+    void TestValidatorRejectsDefaultValue()
+    {
+        Paramount::Setting<int> setting{
+            "interface.scale",
+            100
+        };
+
+        RequireThrows(
+            [&]
+            {
+                setting.SetValidator(
+                    [](const int& value) -> std::optional<std::string>
+                    {
+                        if (value < 50)
+                            return "Scale is too small.";
+
+                        return std::nullopt;
+                    }
+                );
+            }
+        );
+
+        Require(!setting.HasValidator());
+        Require(setting.Get() == 100);
+    }
+
     struct CopyOnlyValue
     {
         explicit CopyOnlyValue(int value)
@@ -750,6 +893,9 @@ int main()
     TestBulkApplicationStopsAfterException();
     TestAutomaticCategoryLifetime();
     TestIdentifierAndCategoryValidation();
+    TestValidation();
+    TestValidatorInstallationAndExceptions();
+    TestValidatorRejectsDefaultValue();
     TestCopyOnlyValueSupport();
     TestNonComparableValueAssignments();
     return 0;
