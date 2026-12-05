@@ -192,6 +192,49 @@ namespace
         Require(!registry.Apply("graphics.missing"));
     }
 
+
+    void TestBulkApplicationAfterUnregistration()
+    {
+        Paramount::Setting<int> first{ "a.first", 1 };
+        Paramount::Setting<int> second{ "b.second", 2 };
+        Paramount::Registry registry;
+
+        auto secondRegistration = registry.Register(second);
+        auto firstRegistration = registry.Register(first);
+
+        int secondApplyCount = 0;
+        second.AddOnApply(
+            [&](const int&)
+            {
+                ++secondApplyCount;
+            }
+        );
+
+        first.AddOnApply(
+            [&](const int&)
+            {
+                secondRegistration.Reset();
+            }
+        );
+
+        registry.ApplyAll();
+        Require(secondApplyCount == 0);
+        Require(!registry.Contains("b.second"));
+    }
+
+    void TestAutomaticCategoryLifetime()
+    {
+        Paramount::Setting<int> temporary{ "temporary.group.value", 1 };
+        Paramount::Registry registry;
+
+        {
+            auto registration = registry.Register(temporary);
+            Require(registry.GetCategories().size() == 1);
+        }
+
+        Require(registry.GetCategories().empty());
+    }
+
     void TestIdentifierValidation()
     {
         bool rejected = false;
@@ -229,6 +272,8 @@ int main()
     TestDuplicateRegistration();
     TestCategoryEnumeration();
     TestExplicitApplication();
+    TestBulkApplicationAfterUnregistration();
+    TestAutomaticCategoryLifetime();
     TestIdentifierValidation();
     return 0;
 }
