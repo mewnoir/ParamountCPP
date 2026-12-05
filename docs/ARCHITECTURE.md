@@ -265,9 +265,9 @@ The initial implementation accepts copy-constructible and copy-assignable value 
 
 A Setting exposes its value through typed access and can be read or written dynamically through its Registry. Dynamic reads return an empty optional for a missing identifier or type mismatch. Dynamic writes return false for a missing identifier or type mismatch.
 
-For equality-comparable values, assigning an equivalent value is a no-op and does not emit a change callback. For types without equality comparison, every accepted assignment is treated as a change. The initial implementation does not provide a separate validation policy; consumers validate before calling Set.
+For equality-comparable values, assigning an equivalent value is a no-op and does not emit a change callback. For types without equality comparison, every accepted assignment is treated as a change. An optional Setting-owned validator runs before equality comparison and mutation; rejected values throw `std::invalid_argument`.
 
-The value is updated before change callbacks are invoked. Callback execution is synchronous. Callback lists are snapshotted before invocation, so callback registration or removal during notification affects subsequent notifications. Callback exceptions propagate to the caller; the value remains modified and later callbacks in that notification are not invoked.
+Before changing the stored value, Set prepares the previous-value copy, the callback argument snapshot, and a copy of the callback list. If any of these preparation steps throws, the stored value remains unchanged and no callback runs. The value is then assigned before change callbacks are invoked. Callback execution is synchronous. Callback lists are snapshotted before invocation, so callback registration or removal during notification affects subsequent notifications. Callback exceptions propagate to the caller; the value remains modified and later callbacks in that notification are not invoked. An exception thrown by the value type's own assignment operator may still leave that value partially modified; ParamountCPP cannot strengthen arbitrary user-defined assignment semantics.
 
 ## 6. Modification, Application, and Persistence
 
@@ -281,7 +281,7 @@ A successful modification may produce a change notification. It must not implici
 
 The initial callback contract is deliberately synchronous. Change callbacks receive the previous and current values and run after the stored value has changed. Apply callbacks receive a snapshot of the current value and run only when the consumer explicitly requests application. Change and apply callbacks are separate.
 
-Callback lists are copied before invocation. Adding or removing callbacks during an invocation affects subsequent invocations, not the active snapshot. Re-entrant Setting modifications are permitted. Exceptions propagate to the caller; they do not roll back a successful value modification.
+For a change notification, the previous value, candidate value, and callback list are prepared before the stored value is assigned. Failures while preparing these notification arguments therefore occur before mutation. The value type's own assignment operator remains responsible for its exception guarantee. Callback lists are copied before invocation. Adding or removing callbacks during an invocation affects subsequent invocations, not the active snapshot. Re-entrant Setting modifications are permitted. Exceptions thrown by callbacks propagate to the caller; they do not roll back a successful value modification.
 
 ### 6.2 Application
 
