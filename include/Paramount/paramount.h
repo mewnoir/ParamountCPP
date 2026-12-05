@@ -456,14 +456,17 @@ namespace Paramount
 
         void ApplyAll()
         {
-            std::vector<SettingBase*> settings;
-            settings.reserve(m_State->Settings.size());
+            std::vector<std::string> identifiers;
+            identifiers.reserve(m_State->Settings.size());
 
             for (const auto& [identifier, entry] : m_State->Settings)
-                settings.push_back(entry.Setting);
+                identifiers.push_back(identifier);
 
-            for (SettingBase* setting : settings)
-                setting->Apply();
+            for (const std::string& identifier : identifiers)
+            {
+                if (SettingBase* setting = Find(identifier))
+                    setting->Apply();
+            }
         }
 
         void SetCategoryMetadata(std::string path, CategoryMetadata metadata)
