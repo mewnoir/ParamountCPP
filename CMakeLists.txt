@@ -39,6 +39,9 @@ set_target_properties(
 if(BUILD_TESTING)
     add_executable(ParamountCPPTests
         tests/paramount_tests.cpp
+        tests/headers/setting_header.cpp
+        tests/headers/registry_header.cpp
+        tests/headers/paramount_header.cpp
     )
 
     target_link_libraries(
