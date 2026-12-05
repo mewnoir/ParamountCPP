@@ -246,7 +246,7 @@ if (SaveConfiguration(snapshot))
 }
 ```
 
-`GetDirtyStates()` returns every registered Setting in deterministic identifier order. `IsDirty` contains `true` or `false` for equality-comparable value types and `std::nullopt` when equality-based tracking is unavailable. Non-comparable Settings are not silently reported as clean.
+`GetDirtyStates()` returns registered Settings in deterministic identifier order. `IsDirty` contains `true` or `false` for equality-comparable value types and `std::nullopt` when equality-based tracking is unavailable. Non-comparable Settings are not silently reported as clean. The Registry captures registration identities before invoking user-defined equality operators and rechecks them afterward. A Setting unregistered or replaced during its own comparison is omitted from the result.
 
 `Registry::MarkSaved(identifier)` returns `false` if the identifier is not registered. Otherwise it advances only that Setting's saved baseline and returns `true`. It does not modify the current value or invoke callbacks.
 
