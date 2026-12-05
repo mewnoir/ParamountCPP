@@ -112,7 +112,7 @@ ParamountCPP must not serialize or persist values automatically whenever a setti
 
 Do not add a JSON dependency or a built-in serialization format to the core library.
 
-Instead, design consumer-facing access and callback mechanisms that allow an application to enumerate, read, and restore settings using its chosen serialization library or storage system. The exact API and callback contracts remain to be designed. Registry ownership, RAII registration, multiple registries, identifier uniqueness, Registry destruction behavior, and per-Setting hybrid category assignment have been reviewed; see the agreed decisions in `docs/ARCHITECTURE.md`.
+Instead, design consumer-facing access and callback mechanisms that allow an application to enumerate, read, and restore settings using its chosen serialization library or storage system. The Registry now exposes deterministic snapshots and individual entry restoration while leaving serialization and storage consumer-owned. Registry ownership, RAII registration, multiple registries, identifier uniqueness, Registry destruction behavior, and per-Setting hybrid category assignment have been reviewed; see the agreed decisions in `docs/ARCHITECTURE.md`.
 
 ### Categories and grouping
 
@@ -180,6 +180,16 @@ These are agreed architectural directions, not finalized public API signatures.
 - Defined hierarchical category enumeration with direct Setting membership, child categories, separately enumerated Registry-root Settings, and no duplication of Settings into ancestor categories.
 - Agreed that explicitly declared empty categories may persist until removed, while automatically derived categories exist only while required by registered Settings; intermediate ancestors are represented as structural nodes.
 - The architecture document records agreed architectural decisions separately from unresolved design questions. It is not a finalized public API specification.
+
+### Registry Snapshots and Individual Restoration
+
+- Added `SettingSnapshotEntry` and `RegistrySnapshot` as format-independent value containers.
+- Added `Registry::GetSnapshot()`, which copies all registered Setting identifiers and current values in deterministic identifier order.
+- Added `Registry::RestoreValue()` for restoring one snapshot entry through the normal Setting mutation path.
+- Defined missing-identifier and exact-type mismatch behavior as a `false` return; validator and callback exceptions propagate.
+- Documented that snapshots contain values only and do not capture categories, defaults, callbacks, validators, apply state, or saved-value baselines.
+- Added tests for deterministic enumeration, restoration across compatible Registries, missing identifiers, type mismatches, validator enforcement, callback behavior, and copy-only value types.
+- Updated the installed-package example to capture and restore a snapshot without introducing a serialization dependency.
 
 ### Current Foundation Commits
 

@@ -109,16 +109,33 @@ int main()
     if (!invalidWidthRejected || ApplicationSettings::WindowWidth.Get() != 1920)
         return 5;
 
+    const Paramount::RegistrySnapshot snapshot = registry.GetSnapshot();
+
+    ApplicationSettings::WindowWidth.Set(2560);
+    preferences.ProfileName.Set("Temporary");
+
+    for (const auto& entry : snapshot.Entries)
+    {
+        if (!registry.RestoreValue(entry))
+            return 6;
+    }
+
+    if (ApplicationSettings::WindowWidth.Get() != 1920)
+        return 7;
+
+    if (preferences.ProfileName.Get() != "Developer")
+        return 8;
+
     registry.ApplyAll();
 
     if (appliedWidth != 1920 || appliedVSync)
-        return 6;
+        return 9;
 
     if (preferences.ProfileName.Get() != "Developer")
-        return 7;
+        return 10;
 
     if (preferences.UiScale.Get() != 125)
-        return 8;
+        return 11;
 
     return 0;
 }

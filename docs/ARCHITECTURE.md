@@ -170,7 +170,19 @@ Type mismatches, missing identifiers, and invalid values must be reported explic
 
 The initial runtime representation is std::any with exact type matching. Setting value types must be copy constructible and copy assignable. No implicit conversions are performed.
 
-### 4.5 Categories and Grouping
+### 4.5 Registry Snapshots
+
+A Registry can capture the current values of all registered Settings in a format-independent snapshot.
+
+A snapshot contains one entry per registered Setting. Each entry stores the Setting identifier and a copy of its current value in `std::any`. Entries are enumerated in deterministic, case-sensitive identifier order. The snapshot owns its copied values and does not retain references to the source Registry or Setting objects.
+
+Snapshots intentionally contain values only. They do not capture category metadata, callbacks, validators, default values, application state, or persistence metadata. The consumer chooses how to encode each identifier and value in its own serialization format.
+
+A snapshot entry can be restored individually into any Registry that contains the same identifier with the exact same value type. Restoration uses the Setting's normal mutation path, so validators and change callbacks remain active. A missing identifier or type mismatch returns `false`; validator and callback exceptions propagate.
+
+Individual restoration is not transactional. A consumer that restores several entries controls iteration, error handling, and any desired rollback strategy. Restoration does not invoke apply callbacks, save data, or update a saved-value baseline.
+
+### 4.6 Categories and Grouping
 
 Settings should support logical categories and nested grouping so consumers can organize configuration interfaces and serialize values into hierarchical structures.
 
@@ -447,15 +459,16 @@ The following decisions have been reviewed and selected. They define the initial
 26. **Initial error model:** invalid paths and duplicate registrations throw std::invalid_argument. Dynamic missing-setting and type-mismatch operations report failure through optional or boolean return values.
 27. **Initial thread-safety contract:** the library is not internally synchronized. Concurrent use requires external synchronization.
 28. **Setting-owned validation:** each Setting may hold one optional validator shared by typed and dynamic mutation. The validator returns an optional error message; rejection throws std::invalid_argument before mutation or change notification. Installing a validator checks the current and default values, and clearing it restores unrestricted assignment. Registry does not own or override validation policy.
+29. **Registry snapshots:** a Registry can capture a deterministic, identifier-ordered copy of its registered Setting values in a format-independent snapshot. Individual snapshot entries can be restored through the normal Setting mutation path, preserving exact type matching, validation, and change callbacks. Snapshot restoration does not apply values, persist data, or provide multi-entry transaction guarantees.
 
 ## 14. Open Design Decisions
 
 The first implementation establishes a deliberately small public API. The following areas remain candidates for future design and expansion:
 
-1. Persistence adapters and explicit serialization examples.
+1. Consumer-owned persistence adapters and explicit serialization examples.
 2. Cross-setting validation and transactional multi-setting constraints.
 3. Dirty-state tracking and saved-value baselines.
-4. Bulk restore semantics and structured partial-failure reporting.
+4. A higher-level bulk restore API with structured partial-failure reporting, if consumer use cases justify it.
 5. Additional category query and mutation conveniences.
 6. Optional thread-safe wrappers or synchronization policies.
 7. Static declaration conveniences that avoid cross-translation-unit initialization hazards.
@@ -465,9 +478,9 @@ The first implementation establishes a deliberately small public API. The follow
 
 The initial public API and its first consumer example are implemented. The following review sequence focuses on unresolved concerns and should not be interpreted as approval to add every candidate feature:
 
-1. Design persistence enumeration and restoration while keeping serialization formats and storage backends outside the core library.
+1. Validate the snapshot and individual restoration API through consumer examples and local builds while keeping serialization formats and storage backends outside the core library.
 2. Decide whether dirty-state tracking is needed and distinguish default-value comparison from last-persisted-value comparison.
-3. Define bulk restore behavior, error reporting, and interaction with change callbacks before adding bulk mutation APIs.
+3. Evaluate whether consumers need a higher-level bulk restore API beyond explicit iteration over snapshot entries.
 4. Review API/ABI compatibility and release guarantees after the public surface has stabilized.
 
 The Setting, Registry, Registration, category, callback, and application APIs are implemented. Future API expansion should be driven by concrete consumer scenarios, explicit design decisions, and focused regression tests.

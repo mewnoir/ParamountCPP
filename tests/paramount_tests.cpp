@@ -897,6 +897,141 @@ namespace
         Require(retrievedValue->Value == 20);
     }
 
+
+    void TestRegistrySnapshot()
+    {
+        Paramount::Setting<int> width{ "graphics.width", 1280 };
+        Paramount::Setting<bool> vsync{ "graphics.vsync", true };
+        Paramount::Setting<std::string> language{ "language", "en" };
+
+        Paramount::Registry sourceRegistry;
+        auto widthRegistration = sourceRegistry.Register(width);
+        auto vsyncRegistration = sourceRegistry.Register(vsync);
+        auto languageRegistration = sourceRegistry.Register(language);
+
+        width.Set(1920);
+        vsync.Set(false);
+        language.Set("es");
+
+        const Paramount::RegistrySnapshot snapshot = sourceRegistry.GetSnapshot();
+
+        Require(snapshot.Entries.size() == 3);
+        Require(snapshot.Entries[0].Identifier == "graphics.vsync");
+        Require(snapshot.Entries[1].Identifier == "graphics.width");
+        Require(snapshot.Entries[2].Identifier == "language");
+        Require(std::any_cast<bool>(snapshot.Entries[0].Value) == false);
+        Require(std::any_cast<int>(snapshot.Entries[1].Value) == 1920);
+        Require(std::any_cast<std::string>(snapshot.Entries[2].Value) == "es");
+
+        Paramount::Registry targetRegistry;
+        auto targetWidthRegistration = targetRegistry.Register(width);
+        auto targetVSyncRegistration = targetRegistry.Register(vsync);
+        auto targetLanguageRegistration = targetRegistry.Register(language);
+
+        width.Set(2560);
+        vsync.Set(true);
+        language.Set("fr");
+
+        for (const auto& entry : snapshot.Entries)
+            Require(targetRegistry.RestoreValue(entry));
+
+        Require(width.Get() == 1920);
+        Require(!vsync.Get());
+        Require(language.Get() == "es");
+    }
+
+    void TestSnapshotRestorationFailures()
+    {
+        Paramount::Setting<int> width{ "graphics.width", 1280 };
+        Paramount::Setting<std::string> title{ "window.title", "Paramount" };
+        Paramount::Registry registry;
+
+        auto widthRegistration = registry.Register(width);
+        auto titleRegistration = registry.Register(title);
+
+        const Paramount::SettingSnapshotEntry missingEntry{
+            "graphics.missing",
+            std::any{ 10 }
+        };
+        const Paramount::SettingSnapshotEntry mismatchedEntry{
+            "graphics.width",
+            std::any{ std::string{ "wide" } }
+        };
+
+        Require(!registry.RestoreValue(missingEntry));
+        Require(!registry.RestoreValue(mismatchedEntry));
+        Require(width.Get() == 1280);
+        Require(title.Get() == "Paramount");
+    }
+
+    void TestSnapshotRestorationUsesValidationAndCallbacks()
+    {
+        Paramount::Setting<int> width{ "graphics.width", 1280 };
+        Paramount::Registry registry;
+        auto registration = registry.Register(width);
+
+        int changeCount = 0;
+        width.AddOnChanged(
+            [&](const int&, const int&)
+            {
+                ++changeCount;
+            }
+        );
+        width.SetValidator(
+            [](const int& value) -> std::optional<std::string>
+            {
+                if (value < 640 || value > 7680)
+                    return "Width is outside the supported range.";
+
+                return std::nullopt;
+            }
+        );
+
+        Require(registry.RestoreValue(
+            Paramount::SettingSnapshotEntry{ "graphics.width", std::any{ 1920 } }
+        ));
+        Require(width.Get() == 1920);
+        Require(changeCount == 1);
+
+        RequireThrows(
+            [&]
+            {
+                registry.RestoreValue(
+                    Paramount::SettingSnapshotEntry{ "graphics.width", std::any{ 320 } }
+                );
+            }
+        );
+        Require(width.Get() == 1920);
+        Require(changeCount == 1);
+
+        Require(registry.RestoreValue(
+            Paramount::SettingSnapshotEntry{ "graphics.width", std::any{ 1920 } }
+        ));
+        Require(changeCount == 1);
+    }
+
+    void TestSnapshotSupportsCopyOnlyValues()
+    {
+        CopyOnlyValue defaultValue{ 10 };
+        Paramount::Setting<CopyOnlyValue> setting{
+            "custom.copy_only",
+            defaultValue
+        };
+        Paramount::Registry registry;
+        auto registration = registry.Register(setting);
+
+        CopyOnlyValue updatedValue{ 25 };
+        Require(setting.Set(updatedValue));
+
+        const Paramount::RegistrySnapshot snapshot = registry.GetSnapshot();
+        Require(snapshot.Entries.size() == 1);
+        Require(std::any_cast<CopyOnlyValue>(snapshot.Entries[0].Value).Value == 25);
+
+        Require(setting.Set(defaultValue));
+        Require(registry.RestoreValue(snapshot.Entries[0]));
+        Require(setting.Get().Value == 25);
+    }
+
     void TestNonComparableValueAssignments()
     {
         Paramount::Setting<NonComparableValue> value{
@@ -945,6 +1080,10 @@ int main()
     TestValidatorInstallationAndExceptions();
     TestValidatorRejectsDefaultValue();
     TestCopyOnlyValueSupport();
+    TestRegistrySnapshot();
+    TestSnapshotRestorationFailures();
+    TestSnapshotRestorationUsesValidationAndCallbacks();
+    TestSnapshotSupportsCopyOnlyValues();
     TestNonComparableValueAssignments();
     return 0;
 }

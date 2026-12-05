@@ -160,11 +160,42 @@ registry.ApplyAll();
 
 Callback lists are snapshotted before invocation. Adding or removing callbacks during an invocation affects later invocations, not the active snapshot. Re-entrant Setting modifications are permitted. Callback exceptions propagate to the caller; they do not roll back a value that has already changed.
 
+## Snapshots and Restoration
+
+ParamountCPP exposes a format-independent snapshot of the values currently registered in a Registry:
+
+```cpp
+const Paramount::RegistrySnapshot snapshot = registry.GetSnapshot();
+
+for (const auto& entry : snapshot.Entries)
+{
+    // Serialize entry.Identifier and entry.Value using the application's format.
+}
+```
+
+Each snapshot entry contains a Setting identifier and its current value in `std::any`. Entries are returned in case-sensitive identifier order. The snapshot owns copies of the captured values and can outlive the Registry and its registrations.
+
+A consumer can restore entries individually, including into another Registry with matching identifiers and value types:
+
+```cpp
+for (const auto& entry : snapshot.Entries)
+{
+    if (!registry.RestoreValue(entry))
+    {
+        // Handle a missing identifier or a value type mismatch.
+    }
+}
+```
+
+`RestoreValue` uses the same mutation path as `Registry::Set`. It returns `false` when the identifier is not registered or the stored `std::any` type does not match. Setting validators and change callbacks are respected; validation and callback exceptions propagate to the caller. Restoring an equivalent value does not emit a change callback when the value type supports equality comparison.
+
+Restoration does not apply settings, save data, or update a saved-value baseline. A loop over snapshot entries is consumer-controlled and is not transactional: earlier entries remain restored if a later entry fails.
+
 ## Persistence Boundary
 
-ParamountCPP does not read or write configuration files. A consumer can enumerate identifiers with `Registry::GetSettingIdentifiers`, retrieve values through typed or dynamic access, and serialize them using its chosen format and storage system.
+ParamountCPP does not read or write configuration files. A consumer serializes `RegistrySnapshot` entries using its chosen format and storage system. The snapshot is a transport-neutral value container, not a serialization format or a persistent storage contract.
 
-Restoring a value should use the normal Setting or Registry mutation path so that type checking and change callbacks remain consistent. Applying and persisting values remain explicit, independent consumer operations.
+Applying, saving, and restoring values remain explicit, independent consumer operations.
 
 ## Build the Installed-Package Example
 

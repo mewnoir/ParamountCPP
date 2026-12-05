@@ -15,6 +15,17 @@
 
 namespace Paramount
 {
+    struct SettingSnapshotEntry
+    {
+        std::string Identifier;
+        std::any Value;
+    };
+
+    struct RegistrySnapshot
+    {
+        std::vector<SettingSnapshotEntry> Entries;
+    };
+
     struct CategoryMetadata
     {
         std::string DisplayName;
@@ -195,6 +206,30 @@ namespace Paramount
         {
             SettingBase* setting = Find(identifier);
             return setting && setting->SetValue(value);
+        }
+
+        RegistrySnapshot GetSnapshot() const
+        {
+            RegistrySnapshot snapshot;
+            snapshot.Entries.reserve(m_State->Settings.size());
+
+            for (const auto& [identifier, entry] : m_State->Settings)
+            {
+                snapshot.Entries.push_back(
+                    SettingSnapshotEntry{
+                        identifier,
+                        entry.Setting->GetValue()
+                    }
+                );
+            }
+
+            return snapshot;
+        }
+
+        bool RestoreValue(const SettingSnapshotEntry& entry)
+        {
+            SettingBase* setting = Find(entry.Identifier);
+            return setting && setting->SetValue(entry.Value);
         }
 
         bool Apply(std::string_view identifier)
