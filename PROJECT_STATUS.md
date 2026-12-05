@@ -292,7 +292,7 @@ Immediate next steps:
 2. Continue auditing Registry operations for exception guarantees, invalid states, and header self-sufficiency.
 3. Review consumer-facing API ergonomics before considering 1.0 readiness.
 
-The latest hardening block adds a registration-identity recheck to typed Registry reads after user-defined value copies. A read returns an empty optional if its registration is removed or replaced during capture. Regression coverage exercises reentrant unregistration during typed reads. Three independent translation units now compile `setting.h`, `registry.h`, and the umbrella `paramount.h` as standalone public includes. Windows x64 Debug and Release validation is pending for this block.
+The latest hardening block adds registration-identity checks to typed Registry reads around runtime type queries and user-defined value copies. A read returns an empty optional if its registration is removed or replaced during capture. Registry iterators are scoped out before user-defined value copies, comparisons, application callbacks, and restoration callbacks are invoked. Regression coverage exercises reentrant registration replacement during typed reads. Three independent translation units now compile `setting.h`, `registry.h`, and the umbrella `paramount.h` as standalone public includes. Windows x64 Debug and Release validation is pending for this block. GitHub Actions runs for this block have failed before any matrix job steps started; all six jobs have no step records or downloadable logs, so these runs provide no compilation or test result.
 
 ## Continuity Instructions
 
