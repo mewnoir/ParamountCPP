@@ -107,6 +107,30 @@ Dynamic reads return an empty `std::optional` when the identifier is missing or 
 
 `Registry::Set` reports whether the identifier and value type were accepted. It returns `true` even when an equality-comparable Setting already contains the supplied value and no change notification is emitted.
 
+## Validate Values
+
+A Setting may own an optional validator. The validator returns `std::nullopt` to accept a value or an error message to reject it:
+
+```cpp
+ApplicationSettings::WindowWidth.SetValidator(
+    [](const int& width) -> std::optional<std::string>
+    {
+        if (width < 640 || width > 7680)
+            return "Window width must be between 640 and 7680.";
+
+        return std::nullopt;
+    }
+);
+```
+
+Validation is shared by typed and dynamic access because it belongs to the Setting itself. It runs before equality checks, mutation, and change callbacks. A rejected value throws `std::invalid_argument`; the current value remains unchanged and no change callback runs. Exceptions thrown by the validator propagate unchanged.
+
+Installing a validator also checks the Setting's current and default values. If either is rejected, the validator is not installed. `ClearValidator()` removes the rule. Reset uses the same validation path as Set, so a default value accepted during installation is normally valid for reset.
+
+The validator is called synchronously and should be deterministic for the same input. It should not modify the Setting it validates or rely on unsynchronized mutable state. The consumer remains responsible for any external state captured by the validator.
+
+A validation rejection is distinct from a missing identifier or runtime type mismatch. `Registry::Set` returns `false` for the latter cases, but propagates validation exceptions.
+
 ## Change and Apply Callbacks
 
 Change callbacks run synchronously after a value changes:
