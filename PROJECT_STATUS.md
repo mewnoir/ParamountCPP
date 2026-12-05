@@ -242,7 +242,7 @@ These are agreed architectural directions, not finalized public API signatures.
 
 ## Current Phase and Immediate Next Steps
 
-Current phase: API hardening and consumer validation. The Setting, Registry, Registration, callback, explicit application, dynamic access, category, and optional Setting-owned validation APIs are implemented. The previous foundation passed local Windows x64 Debug and Release validation and the six-configuration GitHub Actions matrix. The latest validation implementation is awaiting CI and local validation.
+Current phase: API hardening and consumer validation. The Setting, Registry, Registration, callback, explicit application, dynamic access, category, and optional Setting-owned validation APIs are implemented. The Setting validation and Registry snapshot/restoration implementations passed local Windows x64 Debug and Release validation, including both CTest tests. The latest per-Setting dirty-state implementation is awaiting its six-configuration CI matrix and local validation.
 
 Immediate next steps:
 1. Run the full Debug and Release CI matrix for the Setting validation implementation.
