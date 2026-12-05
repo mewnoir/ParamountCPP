@@ -830,7 +830,7 @@ namespace
                 setting.SetValidator(
                     [](const int& value) -> std::optional<std::string>
                     {
-                        if (value < 50)
+                        if (value > 50)
                             return "Scale is too small.";
 
                         return std::nullopt;
