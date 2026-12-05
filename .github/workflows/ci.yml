@@ -10,8 +10,8 @@ on:
 
 jobs:
   build:
-    name: \${{ matrix.name }}
-    runs-on: \${{ matrix.os }}
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
@@ -35,10 +35,10 @@ jobs:
         uses: ilammy/msvc-dev-cmd@v1
 
       - name: Configure
-        run: cmake --preset \${{ matrix.preset }}
+        run: cmake --preset ${{ matrix.preset }}
 
       - name: Build
-        run: cmake --build --preset \${{ matrix.preset }}
+        run: cmake --build --preset ${{ matrix.preset }}
 
       - name: Run tests
-        run: ctest --test-dir out/build/\${{ matrix.preset }} --output-on-failure
+        run: ctest --test-dir out/build/${{ matrix.preset }} --output-on-failure
