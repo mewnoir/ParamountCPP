@@ -194,9 +194,9 @@ A Setting distinguishes modification relative to its default value from dirtines
 
 - `IsModified()` compares the current value with the default value.
 - `IsDirty()` compares the current value with the saved-value baseline.
-- `MarkSaved()` copies the current value into that baseline.
+- `MarkSaved()` prepares a replacement copy of the current value and then advances the baseline.
 
-The saved-value baseline is initialized from the default value. It changes only when the consumer explicitly calls `MarkSaved()`; setting a value, resetting it, restoring a snapshot, or applying a Setting does not advance the baseline.
+The saved-value baseline is initialized from the default value. `MarkSaved()` first constructs a replacement copy and swaps it into place, so a copy or allocation failure leaves the previous baseline intact. The baseline changes only when the consumer explicitly calls `MarkSaved()`; setting a value, resetting it, restoring a snapshot, or applying a Setting does not advance the baseline.
 
 The two queries require equality-comparable value types. This avoids inventing an unreliable equality policy for non-comparable values. `MarkSaved()` remains available for every supported value type.
 
