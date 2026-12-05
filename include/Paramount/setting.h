@@ -19,6 +19,17 @@ namespace Paramount
 {
     namespace Detail
     {
+        inline std::uint64_t AllocateMonotonicId(
+            std::uint64_t& nextId,
+            const char* exhaustedMessage
+        )
+        {
+            if (nextId == 0)
+                throw std::overflow_error{ exhaustedMessage };
+
+            return nextId++;
+        }
+
         inline bool IsValidPath(std::string_view path)
         {
             if (path.empty())
@@ -233,7 +244,10 @@ namespace Paramount
             if (!callback)
                 throw std::invalid_argument{ "A change callback cannot be empty." };
 
-            const std::uint64_t callbackId = m_NextCallbackId++;
+            const std::uint64_t callbackId = Detail::AllocateMonotonicId(
+                m_NextCallbackId,
+                "Setting callback identifiers are exhausted."
+            );
             m_Callbacks.emplace_back(callbackId, std::move(callback));
             return callbackId;
         }
@@ -261,7 +275,10 @@ namespace Paramount
             if (!callback)
                 throw std::invalid_argument{ "An apply callback cannot be empty." };
 
-            const std::uint64_t callbackId = m_NextCallbackId++;
+            const std::uint64_t callbackId = Detail::AllocateMonotonicId(
+                m_NextCallbackId,
+                "Setting callback identifiers are exhausted."
+            );
             m_ApplyCallbacks.emplace_back(callbackId, std::move(callback));
             return callbackId;
         }
