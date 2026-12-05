@@ -110,7 +110,7 @@ A Registry owns a small internal control state. Registration objects retain non-
 
 When the Registry is destroyed, its control state is invalidated. Any Registration objects that outlive it become inactive. Their later destruction must not access the destroyed Registry.
 
-The shared control mechanism protects the lifetime of the Registry's registration state only. It does not extend the lifetime of registered Setting objects and does not make Registry operations thread-safe.
+The shared control mechanism protects the lifetime of the Registry's registration state only. It does not extend the lifetime of registered Setting objects and does not make Registry operations thread-safe. Once an operation has resolved a Setting, reentrant unregistration does not cancel that in-flight operation. It may complete normally after the registration is removed, provided the consumer keeps the Setting alive until the operation and any resulting callback or validator dispatch have returned.
 
 Registry destruction is infrastructure cleanup only. It must not:
 
