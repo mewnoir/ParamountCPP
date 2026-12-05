@@ -25,6 +25,15 @@ jobs:
           - name: macOS Debug
             os: macos-latest
             preset: macos-debug
+          - name: Windows x64 Release
+            os: windows-latest
+            preset: x64-release
+          - name: Linux Release
+            os: ubuntu-latest
+            preset: linux-release
+          - name: macOS Release
+            os: macos-latest
+            preset: macos-release
 
     steps:
       - name: Check out repository
