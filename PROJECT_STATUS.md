@@ -226,6 +226,8 @@ These are agreed architectural directions, not finalized public API signatures.
 - Preserved the existing contract that callback exceptions propagate after the value has changed.
 - Documented that the exception guarantee of a user-defined value assignment operator remains the responsibility of that value type.
 - Added a regression test using a value type whose copy constructor throws during notification preparation.
+- Changed the saved-value baseline to replacement storage so `MarkSaved()` can prepare a copy before committing it.
+- Added a regression test proving that a failed saved-value copy leaves the previous dirty baseline intact.
 
 ### Current Foundation Commits
 
@@ -267,10 +269,10 @@ These are agreed architectural directions, not finalized public API signatures.
 
 ## Current Phase and Immediate Next Steps
 
-Current phase: API hardening and consumer validation. The Setting, Registry, Registration, callback, explicit application, dynamic access, category, validation, snapshot restoration, and dirty-state APIs are implemented. The latest bulk snapshot restoration and callback-reentrancy hardening passed all six CI configurations. Setting mutation now prepares callback arguments and callback snapshots before changing the stored value; the new exception-safety regression test is awaiting CI.
+Current phase: API hardening and consumer validation. The Setting, Registry, Registration, callback, explicit application, dynamic access, category, validation, snapshot restoration, and dirty-state APIs are implemented. Snapshot restoration reentrancy hardening passed all six CI configurations. Setting mutation now prepares callback arguments before assigning the value, and `MarkSaved()` commits a replacement baseline only after its copy succeeds. The latest regression tests and documentation updates are awaiting CI.
 
 Immediate next steps:
-1. Complete CI validation of Setting mutation exception safety.
+1. Complete CI validation of Setting mutation and saved-baseline exception safety.
 2. Validate the accumulated API-hardening changes on Windows x64 Debug and Release.
 3. Continue reviewing Registry and Registration lifecycle edge cases before declaring the initial API foundation stable.
 
