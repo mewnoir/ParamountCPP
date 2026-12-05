@@ -1,15 +1,76 @@
-﻿# CMakeList.txt: archivo del proyecto de CMake de nivel superior, establezca la configuración global
-# e incluya los subproyectos aquí.
-#
-cmake_minimum_required (VERSION 3.10)
+cmake_minimum_required(VERSION 3.22.1)
 
-# Habilite Recarga activa para los compiladores de MSVC si se admiten.
-if (POLICY CMP0141)
-  cmake_policy(SET CMP0141 NEW)
-  set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT "$<IF:$<AND:$<C_COMPILER_ID:MSVC>,$<CXX_COMPILER_ID:MSVC>>,$<$<CONFIG:Debug,RelWithDebInfo>:EditAndContinue>,$<$<CONFIG:Debug,RelWithDebInfo>:ProgramDatabase>>")
-endif()
+project(
+    ParamountCPP
+    VERSION 0.1.0
+    DESCRIPTION "A reusable C++ library for managing application settings."
+    LANGUAGES CXX
+)
 
-project ("ParamountCPP")
+include(GNUInstallDirs)
+include(CMakePackageConfigHelpers)
 
-# Incluya los subproyectos.
-add_subdirectory ("ParamountCPP")
+add_library(ParamountCPP
+    src/paramount.cpp
+)
+
+add_library(Paramount::ParamountCPP ALIAS ParamountCPP)
+
+target_compile_features(
+    ParamountCPP
+    PUBLIC
+        cxx_std_20
+)
+
+target_include_directories(
+    ParamountCPP
+    PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+        $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
+)
+
+set_target_properties(
+    ParamountCPP
+    PROPERTIES
+        CXX_EXTENSIONS OFF
+)
+
+install(
+    TARGETS ParamountCPP
+    EXPORT ParamountCPPTargets
+    ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}"
+    LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}"
+    RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
+    INCLUDES DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}"
+)
+
+install(
+    DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/include/"
+    DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}"
+)
+
+configure_package_config_file(
+    "${CMAKE_CURRENT_SOURCE_DIR}/cmake/ParamountCPPConfig.cmake.in"
+    "${CMAKE_CURRENT_BINARY_DIR}/ParamountCPPConfig.cmake"
+    INSTALL_DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/ParamountCPP"
+)
+
+write_basic_package_version_file(
+    "${CMAKE_CURRENT_BINARY_DIR}/ParamountCPPConfigVersion.cmake"
+    VERSION "${PROJECT_VERSION}"
+    COMPATIBILITY SameMajorVersion
+)
+
+install(
+    FILES
+        "${CMAKE_CURRENT_BINARY_DIR}/ParamountCPPConfig.cmake"
+        "${CMAKE_CURRENT_BINARY_DIR}/ParamountCPPConfigVersion.cmake"
+    DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/ParamountCPP"
+)
+
+install(
+    EXPORT ParamountCPPTargets
+    FILE ParamountCPPTargets.cmake
+    NAMESPACE Paramount::
+    DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/ParamountCPP"
+)
