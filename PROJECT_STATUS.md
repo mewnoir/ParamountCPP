@@ -197,7 +197,7 @@ These are agreed architectural directions, not finalized public API signatures.
 - GitHub Actions passed Windows x64 Debug, Linux Debug, and macOS Debug for the expanded behavioral and installed-consumer test suite.
 - A follow-up regression test now checks that copy-only value types satisfy the documented copy-constructible/copy-assignable contract through direct mutation, reset, dynamic mutation, and typed Registry reads.
 - GitHub Actions passed all six configurations: Windows x64, Linux, and macOS in both Debug and Release, including the installed-package consumer test.
-- The user has not yet pulled or locally validated the copy-only follow-up change.
+- The user confirmed Windows x64 Debug and Release configure/build succeeded, both CTest tests passed in each configuration, and the Debug install completed successfully.
 
 ## Initial API Implementation
 
@@ -211,7 +211,7 @@ These are agreed architectural directions, not finalized public API signatures.
 - Added strict ASCII identifier/category validation and case-sensitive lookup.
 - Preserved support for copy-only value types while retaining non-throwing move optimizations when the value type supports them.
 - Added a dependency-free CTest executable covering typed and dynamic access, callback behavior, Registration lifetime and movement, category metadata isolation, and bulk application semantics.
-- Added a standalone installed-package consumer example covering namespace-scope and instance-owned Settings.
+- Added a standalone installed-package consumer example covering namespace-scope, function-local static accessor, and instance-owned Settings.
 - Added a CTest integration test that installs the current build, configures the example through `find_package`, builds it, and runs it.
 - Added a GitHub Actions build-and-test matrix for Windows, Linux, and macOS Debug configurations.
 - The initial implementation has passed the user's Windows x64 Debug build and original CTest suite. The expanded test suite is awaiting local validation.
@@ -226,7 +226,7 @@ Immediate next steps:
 1. Complete CI validation for the copy-only regression test.
 2. Have the user pull and validate the follow-up change on Windows x64 Debug.
 3. Add Release configurations to automated validation and run the Windows Release preset.
-4. Review static Setting declaration patterns and cross-translation-unit initialization safety before considering declaration conveniences.
+4. Define consumer-owned validation and constraints using representative application scenarios.
 5. Use concrete consumer scenarios to decide whether validation policies, dirty-state tracking, or persistence adapters are justified.
 
 ## Continuity Instructions
