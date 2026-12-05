@@ -13,7 +13,7 @@ The architecture must support two complementary access models:
 
 Both access models should operate on the same underlying setting state. They must not create separate copies of a setting's value.
 
-This document defines architectural boundaries and candidate behavior. It is not a finalized public API specification. Names, signatures, ownership details, and unresolved policies must be reviewed before implementation.
+This document records the architectural boundaries, the initial public API contract, and remaining areas for future expansion. The first API is implemented but is not yet declared stable.
 
 ## 2. Design Goals
 
@@ -59,7 +59,7 @@ A setting is expected to have:
 
 The identifier is the runtime lookup key. Its uniqueness scope must be defined by the owning registry or manager.
 
-The library must define whether identifiers are case-sensitive and how invalid or duplicate identifiers are reported. These details remain open.
+Identifiers are case-sensitive. Invalid identifiers and duplicate registrations are rejected with std::invalid_argument. Identifier syntax is defined in the agreed decisions below.
 
 ### 4.2 Registry
 
@@ -132,7 +132,7 @@ A candidate usage shape is:
 Setting<int> WindowWidth{ "window.width", 1280 };
 ```
 
-The exact declaration mechanism is undecided. Possibilities include a setting object registered with a manager, a declaration helper, or a compile-time descriptor.
+The initial declaration mechanism is an externally owned Setting object. It can be declared at namespace scope or as a member of an application-owned object, then registered with one or more Registries.
 
 Regardless of syntax:
 
@@ -155,7 +155,7 @@ Expected capabilities include:
 
 Type mismatches, missing identifiers, and invalid values must be reported explicitly. The library should not silently coerce arbitrary types.
 
-The representation used for runtime values is open. Candidate approaches include type-erased values with checked typed access, a constrained value variant, or another mechanism. The choice should account for extensibility, implementation complexity, and the set of supported value types.
+The initial runtime representation is std::any with exact type matching. Setting value types must be copy constructible and copy assignable. No implicit conversions are performed.
 
 ### 4.5 Categories and Grouping
 
