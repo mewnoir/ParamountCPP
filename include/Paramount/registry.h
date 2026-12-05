@@ -246,12 +246,16 @@ namespace Paramount
             if (setting->GetType() != typeid(T))
                 return std::nullopt;
 
-            const auto typedRegistration = m_State->Settings.find(identifier);
-            if (typedRegistration == m_State->Settings.end()
-                || typedRegistration->second.RegistrationId != registrationId)
+            bool registrationIsCurrent = false;
+
             {
-                return std::nullopt;
+                const auto typedRegistration = m_State->Settings.find(identifier);
+                registrationIsCurrent = typedRegistration != m_State->Settings.end()
+                    && typedRegistration->second.RegistrationId == registrationId;
             }
+
+            if (!registrationIsCurrent)
+                return std::nullopt;
 
             const std::any value = setting->GetValue();
             const T* typedValue = std::any_cast<T>(&value);
