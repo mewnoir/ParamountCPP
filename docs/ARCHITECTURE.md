@@ -240,7 +240,7 @@ The library may provide explicit apply operations and application callbacks, but
 
 Application must be explicitly requested by the consumer. It must not be conflated with modification or persistence.
 
-Application callbacks belong to individual Settings. A Registry provides Apply(identifier) and ApplyAll() as explicit dispatch operations. ApplyAll processes identifiers in ordinal, case-sensitive order. It snapshots the identifiers and rechecks each registration before dispatch, so registrations removed by an earlier callback are skipped. An exception stops the bulk operation and propagates; settings applied earlier in the pass remain applied.
+Application callbacks belong to individual Settings. A Registry provides Apply(identifier) and ApplyAll() as explicit dispatch operations. ApplyAll processes identifiers in ordinal, case-sensitive order. It snapshots identifier and registration-identity pairs, then rechecks the same registration before dispatch. Registrations removed by an earlier callback are skipped, and replacements or new registrations are not included in the active pass. An exception stops the bulk operation and propagates; settings applied earlier in the pass remain applied.
 
 ### 6.3 Persistence
 
