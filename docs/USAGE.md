@@ -164,6 +164,10 @@ registry.ApplyAll();
 
 Callback lists are snapshotted before invocation using shared ownership of the callback objects, so preparing a snapshot does not copy user-defined callback targets. The previous value, candidate value, and callback snapshot are prepared before the stored value is assigned, so exceptions during that preparation leave the current value unchanged and do not emit notifications. The value type's assignment operator may still provide only its own exception guarantee. Adding or removing callbacks during an invocation affects later invocations, not the active snapshot. Re-entrant Setting modifications are permitted. Callback exceptions propagate to the caller; they do not roll back a value that has already changed.
 
+`Registry::ApplyAll()` captures the registrations present when the operation starts and applies them in deterministic, case-sensitive identifier order. Registrations added during an apply callback are deferred until a later `ApplyAll()` call. Registrations removed or replaced before their turn are skipped; a replacement with the same identifier is not applied by the active pass.
+
+Bulk application is not transactional. If an apply callback throws, the exception propagates immediately and no later callbacks or Settings in the active pass are applied. Effects from Settings and callbacks that completed earlier remain in place. If one callback throws, later callbacks for that same Setting are also skipped. A subsequent `ApplyAll()` call can be made after the failure is handled.
+
 ## Snapshots and Restoration
 
 ParamountCPP exposes a format-independent snapshot of the values currently registered in a Registry:
