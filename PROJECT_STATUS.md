@@ -219,6 +219,13 @@ These are agreed architectural directions, not finalized public API signatures.
 - Snapshot entries are copied before restoration; registration identities are rechecked before each mutation to prevent callbacks from redirecting later entries to replacement Settings.
 - Added `SnapshotRestoreStatus::RegistrationChanged` with partial progress reporting when a callback removes or replaces a pending registration.
 
+### Identifier Exhaustion Safety
+
+- Added a shared monotonic identifier allocator for Registry registrations and Setting callbacks.
+- Reserve zero as the exhausted state so identifier wraparound cannot silently reuse an active registration or callback identity.
+- Throw `std::overflow_error` when a registration or callback identifier space is exhausted.
+- Added regression coverage for the maximum valid identifier and the exhausted state.
+
 ### Setting Mutation Exception Safety
 
 - Changed `Setting<T>::Set()` to prepare the previous value, candidate callback value, and callback-list snapshot before assigning the stored value.
@@ -269,12 +276,12 @@ These are agreed architectural directions, not finalized public API signatures.
 
 ## Current Phase and Immediate Next Steps
 
-Current phase: API hardening and consumer validation. The Setting, Registry, Registration, callback, explicit application, dynamic access, category, validation, snapshot restoration, and dirty-state APIs are implemented. Snapshot restoration reentrancy hardening passed all six CI configurations. Setting mutation now prepares callback arguments before assigning the value, and `MarkSaved()` commits a replacement baseline only after its copy succeeds. The latest implementation commit `c80965b3737ad3c5cce394373373379abc2c6310` passed all six CI configurations. The implementation includes regression coverage for notification-preparation failures and saved-baseline copy failures.
+Current phase: API hardening and consumer validation. The Setting, Registry, Registration, callback, explicit application, dynamic access, category, validation, snapshot restoration, and dirty-state APIs are implemented. Snapshot restoration reentrancy hardening passed all six CI configurations. Setting mutation now prepares callback arguments before assigning the value, and `MarkSaved()` commits a replacement baseline only after its copy succeeds. Registration and callback identifiers now fail explicitly after exhausting their nonzero identifier space instead of wrapping and reusing identities. The current branch head `0c56b0ca60ac1ac207ffa84d581bb933f348a20e` passed all six CI configurations. The user also confirmed local Windows x64 Debug and Release builds and both CTest tests in each configuration.
 
 Immediate next steps:
-1. Complete CI validation of Setting mutation and saved-baseline exception safety.
-2. Validate the accumulated API-hardening changes on Windows x64 Debug and Release.
-3. Continue reviewing Registry and Registration lifecycle edge cases before declaring the initial API foundation stable.
+1. Review Registry and Registration lifecycle edge cases, including re-entrant bulk operations and registration replacement.
+2. Audit the complete public API for exception guarantees, invalid states, and header self-sufficiency.
+3. Stabilize the initial API foundation and then review consumer-facing ergonomics before considering 1.0 readiness.
 
 ## Continuity Instructions
 
