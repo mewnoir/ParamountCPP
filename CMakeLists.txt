@@ -9,6 +9,7 @@ project(
 
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
+include(CTest)
 
 add_library(ParamountCPP
     src/paramount.cpp
@@ -34,6 +35,23 @@ set_target_properties(
     PROPERTIES
         CXX_EXTENSIONS OFF
 )
+
+if(BUILD_TESTING)
+    add_executable(ParamountCPPTests
+        tests/paramount_tests.cpp
+    )
+
+    target_link_libraries(
+        ParamountCPPTests
+        PRIVATE
+            Paramount::ParamountCPP
+    )
+
+    add_test(
+        NAME ParamountCPPTests
+        COMMAND ParamountCPPTests
+    )
+endif()
 
 install(
     TARGETS ParamountCPP
