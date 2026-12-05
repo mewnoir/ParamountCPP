@@ -221,9 +221,7 @@ These are agreed architectural directions, not finalized public API signatures.
 
 ## Current Phase and Immediate Next Steps
 
-Current phase: API hardening and consumer validation. The initial Setting, Registry, Registration, callback, explicit application, dynamic access, and category APIs are implemented. The expanded Debug test suite and installed-package consumer have passed locally on Windows and in GitHub Actions on Windows, Linux, and macOS.
-
-A follow-up type-contract audit found that the implementation's declared copyable-value requirement was stricter than some of its internal move operations allowed. The current change adds copy-only value support and a regression test without expanding the public API.
+Current phase: API hardening and consumer validation. The Setting, Registry, Registration, callback, explicit application, dynamic access, category, and optional Setting-owned validation APIs are implemented. The previous foundation passed local Windows x64 Debug and Release validation and the six-configuration GitHub Actions matrix. The latest validation implementation is awaiting CI and local validation.
 
 Immediate next steps:
 1. Run the full Debug and Release CI matrix for the Setting validation implementation.
