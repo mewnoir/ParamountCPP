@@ -137,7 +137,7 @@ namespace Paramount
             : SettingBase{ std::move(identifier), std::move(categoryPath) },
               m_DefaultValue{ std::move_if_noexcept(defaultValue) },
               m_Value{ m_DefaultValue },
-              m_SavedValue{ m_DefaultValue }
+              m_SavedValue{ std::make_unique<T>(m_DefaultValue) }
         {
         }
 
