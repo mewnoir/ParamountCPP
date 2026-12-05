@@ -94,7 +94,7 @@ The intended public API should support both:
 - Static, strongly typed setting declarations that can be accessed through C++ variables or objects.
 - Dynamic setting lookup and access through string identifiers.
 
-The relationship between these access models, registration, ownership, type safety, and duplicate identifiers must be designed explicitly before implementation.
+Both access models should use the same Setting state. The agreed direction is a hybrid declaration model with externally owned Setting objects and non-owning Registry associations. See `docs/ARCHITECTURE.md` for the reviewed ownership and lifetime contract.
 
 ### Change, apply, and persistence
 
@@ -112,13 +112,26 @@ ParamountCPP must not serialize or persist values automatically whenever a setti
 
 Do not add a JSON dependency or a built-in serialization format to the core library.
 
-Instead, design consumer-facing access and callback mechanisms that allow an application to enumerate, read, and restore settings using its chosen serialization library or storage system. The exact API and callback contracts remain to be designed.
+Instead, design consumer-facing access and callback mechanisms that allow an application to enumerate, read, and restore settings using its chosen serialization library or storage system. The exact API and callback contracts remain to be designed. Registry ownership, RAII registration, multiple registries, identifier uniqueness, and Registry destruction behavior have been reviewed; see the agreed decisions in `docs/ARCHITECTURE.md`.
 
 ### Callbacks
 
 Callbacks may be used to notify consumers about setting changes and to integrate application-specific behavior. Their timing, ordering, re-entrancy, lifetime, error handling, and interaction with bulk operations must be considered as part of the API design.
 
 Do not assume that a change callback should also apply or persist a value. Those responsibilities must remain distinct unless a clearly documented API explicitly combines them.
+
+### Agreed ownership and registration direction
+
+- Setting objects are externally owned by the consumer.
+- Registries maintain non-owning associations and may observe the same Setting simultaneously.
+- Registration is represented by a non-copyable, movable RAII connection.
+- The consumer must keep a Setting alive while any of its registrations remain active.
+- Each Registry has an independent identifier namespace. Duplicate identifiers and duplicate registration of the same Setting are rejected within that Registry.
+- A Registry owns a shared internal control state; Registration objects hold weak references to it.
+- Destroying a Registry invalidates its remaining connections. Their later destruction is harmless.
+- Registry destruction is cleanup only and does not invoke callbacks, apply values, save data, or destroy Setting objects.
+
+These are agreed architectural directions, not finalized public API signatures.
 
 ## Completed Work
 
@@ -138,8 +151,9 @@ Do not assume that a change callback should also apply or persist a value. Those
 ### Project Documentation
 
 - Added `PROJECT_STATUS.md` to preserve project state, working agreements, validation results, and next steps.
-- Added `docs/ARCHITECTURE.md` as an initial architecture proposal covering responsibilities, access models, lifecycle, callbacks, persistence boundaries, and unresolved design decisions.
-- The architecture document is a proposal for review, not an approved API specification.
+- Added `docs/ARCHITECTURE.md` as the architecture proposal covering responsibilities, access models, lifecycle, callbacks, persistence boundaries, and unresolved design decisions.
+- Reviewed and documented the hybrid declaration direction, external Setting ownership, non-owning Registry associations, RAII Registration, multiple Registries, explicit Setting lifetime contract, shared Registry control state, and automatic invalidation on Registry destruction.
+- The architecture document records agreed architectural decisions separately from unresolved design questions. It is not a finalized public API specification.
 
 ### Current Foundation Commits
 
@@ -159,7 +173,7 @@ Do not assume that a change callback should also apply or persist a value. Those
 
 ## Current Phase and Immediate Next Steps
 
-Current phase: architecture review and public API design.
+Current phase: architecture review and public API design. The initial ownership, registration, and Registry lifetime decisions have been reviewed and documented; category design is the next focus.
 
 Completed foundation validation on the user's Windows x64 Debug environment:
 1. Configure with `cmake --preset x64-debug`.
@@ -169,15 +183,16 @@ Completed foundation validation on the user's Windows x64 Debug environment:
 5. Confirm the local working tree was clean after validation.
 
 Immediate next steps:
-1. Pull the latest `setup/library-foundation` commit containing `docs/ARCHITECTURE.md` and the updated project status.
-2. Review the architecture proposal with the user and resolve its open decisions incrementally.
-3. Start with concrete usage scenarios, then decide registry scope, ownership, declaration model, and setting lifetime.
-4. Define the dynamic type/value representation and initial supported types.
-5. Specify modification, validation, callback, application, and persistence contracts.
-6. Decide bulk-operation, error-handling, change-tracking, and thread-safety policies.
-7. Derive the public API and header layout from the approved design.
-8. Add focused automated tests before expanding implementation.
-9. Revalidate installation and external consumption when public API or packaging changes.
+1. Pull the latest `setup/library-foundation` commit containing the reviewed architecture and project status updates.
+2. Define the category model, including hierarchy, identity, metadata, and its relationship to setting identifiers.
+3. Refine concrete usage scenarios for static declarations, instance-owned settings, and dynamic access.
+4. Decide the declaration API and static initialization strategy.
+5. Define the dynamic type/value representation and initial supported types.
+6. Specify modification, validation, callback, application, and persistence contracts.
+7. Decide bulk-operation, error-handling, change-tracking, and thread-safety policies.
+8. Derive the public API and header layout from the approved design.
+9. Add focused automated tests before expanding implementation.
+10. Revalidate installation and external consumption when public API or packaging changes.
 
 Remaining work includes Release validation, Linux/macOS validation, automated tests, install relocation checks, final API design, implementation, examples, and release/license preparation.
 
