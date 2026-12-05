@@ -5,6 +5,7 @@
 #include <concepts>
 #include <cstdint>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -128,7 +129,7 @@ namespace Paramount
             : SettingBase{ std::move(identifier) },
               m_DefaultValue{ std::move_if_noexcept(defaultValue) },
               m_Value{ m_DefaultValue },
-              m_SavedValue{ m_DefaultValue }
+              m_SavedValue{ std::make_unique<T>(m_DefaultValue) }
         {
         }
 
@@ -159,12 +160,13 @@ namespace Paramount
         bool IsDirty() const
             requires Detail::EqualityComparable<T>
         {
-            return !(m_Value == m_SavedValue);
+            return !(m_Value == *m_SavedValue);
         }
 
         void MarkSaved() override
         {
-            m_SavedValue = m_Value;
+            auto savedValue = std::make_unique<T>(m_Value);
+            m_SavedValue.swap(savedValue);
         }
 
         std::optional<bool> GetDirtyState() const override
@@ -332,7 +334,7 @@ namespace Paramount
 
         T m_DefaultValue;
         T m_Value;
-        T m_SavedValue;
+        std::unique_ptr<T> m_SavedValue;
         std::uint64_t m_NextCallbackId = 1;
         std::vector<std::pair<std::uint64_t, ChangeCallback>> m_Callbacks;
         std::vector<std::pair<std::uint64_t, ApplyCallback>> m_ApplyCallbacks;
