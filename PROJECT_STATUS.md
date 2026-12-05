@@ -199,9 +199,21 @@ These are agreed architectural directions, not finalized public API signatures.
 - The user confirmed the repository working tree was clean after these validations.
 - Linux and macOS builds, Release configuration, automated tests, and relocation/install-consumer tests have not yet been performed.
 
+## Initial API Implementation
+
+- Added the public `Setting<T>` type with default/current values, typed access, reset, and change callbacks.
+- Added non-owning Registry registration through movable RAII `Registration` objects.
+- Added Registry-local identifier uniqueness and support for one Setting registered in multiple Registries.
+- Added exact-type dynamic reads and writes through `std::any`.
+- Added explicit apply callbacks, per-setting application, and deterministic Registry-wide application.
+- Added automatic and explicit category assignment, Registry-scoped category metadata, explicit empty categories, and hierarchical enumeration.
+- Added strict ASCII identifier/category validation and case-sensitive lookup.
+- Added a dependency-free CTest executable covering the initial API.
+- The code has not yet been compiled or executed in the user's local environment.
+
 ## Current Phase and Immediate Next Steps
 
-Current phase: architecture review and public API design. The ownership, registration, Registry lifetime, and category-assignment strategy have been reviewed and documented. The automatic hierarchy delimiter is defined as the period (`.`). Category structure is defined: automatic and explicit paths use period-delimited non-empty segments; malformed paths are rejected; category ordering is deterministic; enumeration is hierarchical; and explicit empty categories are supported. Remaining category work covers identifier character and whitespace rules, case sensitivity, and the exact category metadata management API.
+Current phase: initial public API implementation. The first functional Setting, Registry, Registration, callback, explicit application, dynamic access, and category APIs are present in `include/Paramount/paramount.h`. The initial contract is documented in `docs/ARCHITECTURE.md`. Automated tests are wired through CTest; local compilation and test execution are pending.
 
 Completed foundation validation on the user's Windows x64 Debug environment:
 1. Configure with `cmake --preset x64-debug`.
@@ -211,18 +223,15 @@ Completed foundation validation on the user's Windows x64 Debug environment:
 5. Confirm the local working tree was clean after validation.
 
 Immediate next steps:
-1. Pull the latest `setup/library-foundation` commit containing the reviewed architecture and project status updates.
-2. Define identifier character and whitespace rules, case sensitivity, and the category metadata declaration/update/removal API.
-3. Refine concrete usage scenarios for static declarations, instance-owned settings, and dynamic access.
-4. Decide the declaration API and static initialization strategy.
-5. Define the dynamic type/value representation and initial supported types.
-6. Specify modification, validation, callback, application, and persistence contracts.
-7. Decide bulk-operation, error-handling, change-tracking, and thread-safety policies.
-8. Derive the public API and header layout from the approved design.
-9. Add focused automated tests before expanding implementation.
-10. Revalidate installation and external consumption when public API or packaging changes.
+1. Run the Windows x64 Debug configure, build, and CTest commands on the user's machine.
+2. Fix any compiler or test failures found during that validation.
+3. Expand tests for callback re-entrancy, bulk application behavior, category lifetime, and installed-package consumption.
+4. Add a focused usage guide with static, instance-owned, and dynamic access examples.
+5. Design persistence adapters without adding a serialization dependency to the core.
+6. Review whether the initial API needs validation policies or dirty-state tracking based on concrete consumer use cases.
+7. Validate Release and at least one non-Windows compiler before considering the initial API stable.
 
-Remaining work includes Release validation, Linux/macOS validation, automated tests, install relocation checks, final API design, implementation, examples, and release/license preparation.
+Remaining work includes local Debug/Release validation, Linux/macOS validation, expanded lifecycle and callback tests, install relocation checks, persistence adapter examples, API refinement, and release/license preparation.
 
 Do not begin substantial settings implementation before the central ownership, access, and lifecycle decisions have been reviewed and approved.
 
