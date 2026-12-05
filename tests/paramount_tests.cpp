@@ -923,10 +923,14 @@ namespace
         Require(std::any_cast<int>(snapshot.Entries[1].Value) == 1920);
         Require(std::any_cast<std::string>(snapshot.Entries[2].Value) == "es");
 
+        Paramount::Setting<int> targetWidth{ "graphics.width", 800 };
+        Paramount::Setting<bool> targetVSync{ "graphics.vsync", true };
+        Paramount::Setting<std::string> targetLanguage{ "language", "en" };
+
         Paramount::Registry targetRegistry;
-        auto targetWidthRegistration = targetRegistry.Register(width);
-        auto targetVSyncRegistration = targetRegistry.Register(vsync);
-        auto targetLanguageRegistration = targetRegistry.Register(language);
+        auto targetWidthRegistration = targetRegistry.Register(targetWidth);
+        auto targetVSyncRegistration = targetRegistry.Register(targetVSync);
+        auto targetLanguageRegistration = targetRegistry.Register(targetLanguage);
 
         width.Set(2560);
         vsync.Set(true);
@@ -935,9 +939,12 @@ namespace
         for (const auto& entry : snapshot.Entries)
             Require(targetRegistry.RestoreValue(entry));
 
-        Require(width.Get() == 1920);
-        Require(!vsync.Get());
-        Require(language.Get() == "es");
+        Require(targetWidth.Get() == 1920);
+        Require(!targetVSync.Get());
+        Require(targetLanguage.Get() == "es");
+        Require(width.Get() == 2560);
+        Require(vsync.Get());
+        Require(language.Get() == "fr");
     }
 
     void TestSnapshotRestorationFailures()
