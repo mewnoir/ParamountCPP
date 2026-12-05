@@ -159,17 +159,22 @@ The representation used for runtime values is open. Candidate approaches include
 
 ### 4.5 Categories and Grouping
 
-Settings should support logical categories and potentially nested grouping so consumers can organize configuration interfaces and serialize values into hierarchical structures.
+Settings should support logical categories and nested grouping so consumers can organize configuration interfaces and serialize values into hierarchical structures.
 
-The core library must expose category information without depending on a serialization format. For example, a consumer should be able to use category metadata to produce nested JSON, XML, YAML, or another representation.
+The core library must expose category information without depending on a serialization format. A consumer may use that information to produce nested JSON, XML, YAML, or another representation.
 
-The category model is not yet decided. Options include:
+The agreed direction is a per-Setting hybrid category model. Each Setting may choose one of two grouping modes:
 
-- Deriving hierarchy from a setting identifier such as `graphics.resolution.width`.
-- Assigning explicit category metadata independently of the setting identifier.
-- Supporting both approaches with clearly defined precedence and conflict rules.
+- **Automatic grouping:** derive its category path from its identifier when that behavior is useful.
+- **Explicit grouping:** assign a category path independently of the Setting identifier.
 
-The design must also decide whether categories are only organizational metadata or can carry their own metadata and behavior. Category identity, nesting, enumeration, and behavior when categories are empty or reused remain open questions.
+Both modes may coexist within the same Registry. The choice is made per Setting rather than imposed globally by the Registry.
+
+The Setting identifier remains the Setting's lookup identity. A category path is organizational information and must not replace or alter that identity. In automatic mode, changing an identifier may consequently change the derived category path; explicit grouping avoids that coupling.
+
+For example, an identifier such as `graphics.display.width` may derive the category path `graphics.display`, while a Setting with identifier `window_width` may be explicitly assigned to `graphics.display`.
+
+The exact delimiter and parsing rules for automatic grouping remain open, as do category identity, explicit path syntax, category metadata, enumeration behavior, and the treatment of empty or otherwise unused categories.
 
 ## 5. Value and Type Model
 
@@ -398,13 +403,14 @@ The following decisions have been reviewed and selected. They establish architec
 8. **Shared Registry control state:** a Registry owns its internal control state; Registration objects retain weak references to it.
 9. **Registry invalidation:** destroying a Registry invalidates its remaining Registration objects. Their later destruction is harmless. They do not reactivate against future Registries.
 10. **Cleanup-only Registry destruction:** destroying a Registry does not invoke callbacks, apply settings, save values, or destroy Setting objects.
+11. **Hybrid category assignment:** each Setting may derive its category path automatically from its identifier or receive an explicit category path independent of that identifier. Both modes may coexist in one Registry. The identifier remains the Setting's lookup identity; category assignment is organizational metadata.
 
 ## 14. Open Design Decisions
 
 The following questions remain unresolved and should be addressed before substantial implementation:
 
 1. **Declaration API:** What is the ergonomic and safe public syntax for static declarations and instance-owned settings?
-2. **Categories:** Should categories be derived from identifiers, explicitly assigned as metadata, or support both? Should categories be hierarchical, and can they carry their own metadata?
+2. **Category hierarchy and metadata:** What delimiter and parsing rules define automatically derived category paths? What is the explicit category path syntax? Can categories carry display names, descriptions, ordering, or other metadata? How are categories enumerated, and should empty categories exist independently of Settings?
 3. **Dynamic value representation:** How are runtime types and values represented?
 4. **Supported types:** Which built-in and user-defined types are supported initially?
 5. **Identifier rules:** Are identifiers case-sensitive, and what syntax is valid?
