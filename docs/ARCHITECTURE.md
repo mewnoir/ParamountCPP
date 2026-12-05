@@ -190,7 +190,23 @@ Category definitions and their presentation metadata belong to an individual Reg
 
 A Registry may therefore maintain metadata for a category path independently of other Registries. The same Setting can participate in multiple Registry-specific category contexts without duplicating its value or callbacks. Automatically derived category paths remain usable without explicit category declarations or metadata.
 
-The exact API for defining and associating category metadata, ordering semantics, and the treatment of empty or otherwise unused categories remain open. Automatic grouping requires a non-empty identifier whose period-delimited segments are all non-empty. Identifiers with a leading period, trailing period, or consecutive periods are invalid because they produce empty segments. A period by itself is invalid. Identifiers without periods remain valid and belong to the Registry root unless explicitly grouped. Invalid identifiers are rejected rather than silently normalized, trimmed, or repaired. These rules define structural validation only; character restrictions, whitespace policy, and case sensitivity remain separate identifier-design questions. Explicit category path syntax also remains open.
+Explicit category paths use the same period-delimited hierarchy syntax as automatically derived paths. An explicit path must be non-empty and every segment must be non-empty. Leading periods, trailing periods, consecutive periods, and a period-only path are invalid. The empty path is not an explicit category; a Setting belongs to the Registry root by omitting an explicit category assignment.
+
+
+
+Category presentation order is controlled by an optional integer `Order` value stored in Registry-scoped category metadata. Categories with an explicit order are presented before categories without one, in ascending numeric order. Equal order values are resolved by ordinal, case-sensitive comparison of the complete category path, providing deterministic results independent of registration order. Categories without an explicit order use that same path comparison. The `Order` value affects presentation only; it does not affect category identity or Setting lookup.
+
+
+
+Category enumeration exposes a hierarchical tree. Each category node has its complete category path, its Registry-scoped metadata when present, its child categories, and the Settings assigned directly to that category. Settings assigned to a parent category are not duplicated in descendant nodes. Settings at the Registry root are enumerated separately from named category nodes. Sibling categories and Settings are enumerated deterministically; category ordering follows the metadata rules above, while Settings are ordered by ordinal, case-sensitive identifier comparison.
+
+
+
+Explicit categories may exist without any Settings and remain enumerable until explicitly removed. Automatically derived categories exist only while at least one registered Setting requires them. Intermediate ancestors needed to represent a nested explicit category are included as structural nodes; they may have no direct Settings or metadata of their own. An ancestor remains present while it has a descendant category or direct Setting. When no longer needed and not explicitly declared, it disappears.
+
+
+
+Automatic grouping requires a non-empty identifier whose period-delimited segments are all non-empty. Identifiers with a leading period, trailing period, or consecutive periods are invalid because they produce empty segments. A period by itself is invalid. Identifiers without periods remain valid and belong to the Registry root unless explicitly grouped. Invalid identifiers are rejected rather than silently normalized, trimmed, or repaired. These rules define structural validation only; character restrictions, whitespace policy, and case sensitivity remain separate identifier-design questions.
 
 ## 5. Value and Type Model
 
@@ -423,6 +439,10 @@ The following decisions have been reviewed and selected. They establish architec
 12. **Automatic category delimiter:** periods (`.`) separate identifier segments for automatic grouping. All segments before the final segment form the category path; the final segment identifies the Setting within that path. An identifier without a period derives no category path and remains at the Registry root unless explicitly grouped.
 13. **Optional category presentation metadata:** categories may optionally provide a display name, description, and ordering value. Automatically derived categories require no separate declaration or metadata. Category metadata is descriptive and does not alter category identity, Setting identifiers, or Setting values.
 14. **Registry-scoped category metadata:** category definitions and presentation metadata belong to an individual Registry, not to a Setting. A Setting registered in multiple Registries may therefore have different category presentation metadata in each Registry without duplicating its underlying state.
+15. **Explicit category path syntax:** explicit category paths use the period (`.`) as their hierarchy delimiter and must contain only non-empty segments. Empty paths are not explicit categories; root assignment is represented by omitting an explicit category.
+16. **Category ordering:** Registry-scoped category metadata may provide an optional integer `Order`. Ordered categories appear first in ascending order; ties and unordered categories are resolved by ordinal, case-sensitive category-path comparison.
+17. **Hierarchical category enumeration:** category enumeration exposes a tree with direct Settings and child categories. Settings are not duplicated into ancestor categories. Root Settings are enumerated separately. Enumeration order is deterministic.
+18. **Explicit empty categories:** explicitly declared categories may exist without Settings until removed. Automatically derived categories exist only while required by registered Settings. Intermediate ancestors are represented as structural nodes and remain while needed by descendants or direct Settings.
 15. **Strict identifier segment validation:** automatic grouping requires a non-empty identifier with no empty period-delimited segments. Leading periods, trailing periods, consecutive periods, and a period-only identifier are invalid. Identifiers without periods remain valid and belong to the Registry root unless explicitly grouped. Invalid identifiers are rejected without silent trimming, normalization, or repair. Character restrictions, whitespace policy, and case sensitivity remain separate decisions.
 
 ## 14. Open Design Decisions
@@ -430,7 +450,7 @@ The following decisions have been reviewed and selected. They establish architec
 The following questions remain unresolved and should be addressed before substantial implementation:
 
 1. **Declaration API:** What is the ergonomic and safe public syntax for static declarations and instance-owned settings?
-2. **Category hierarchy and metadata semantics:** What is the explicit category path syntax? What are the ordering semantics for Registry-scoped metadata? How are categories enumerated, and should empty categories exist independently of Settings?
+2. **Category hierarchy and metadata semantics:** What character restrictions, whitespace policy, and case-sensitivity rules apply to identifiers and category paths? What is the exact API for declaring, updating, and removing explicit categories and their metadata?
 3. **Dynamic value representation:** How are runtime types and values represented?
 4. **Supported types:** Which built-in and user-defined types are supported initially?
 5. **Identifier rules:** Are identifiers case-sensitive, and what syntax is valid?
