@@ -160,6 +160,8 @@ These are agreed architectural directions, not finalized public API signatures.
 - Initial foundation: `0e28535da3c5e651add4fd45f1608eb0ed52b1cc` (`Set up the initial cross-platform library structure`).
 - Project status: `deafebd053296310f4ba89dba4c5221c0a5f1340` (`Add persistent project status and working agreements`).
 - Architecture proposal: `72ed14793020465e706f07028615e3be6f615c8e` (`Document initial settings architecture`).
+- Ownership and registration model: `49e187a76cee7e741576f047e07014304db4762f` (`Document agreed ownership and registration model`).
+- Current project status: `4da984cf6bfbed2e7b4746a2609ced2af6dc1279` (`Update project status after ownership design review`).
 
 ## Validation Status
 
