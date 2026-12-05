@@ -191,13 +191,13 @@ These are agreed architectural directions, not finalized public API signatures.
 
 ## Validation Status
 
-- Repository structure, CMake files, package configuration, and preset definitions have been inspected.
 - Windows x64 Debug configure completed successfully with `cmake --preset x64-debug`.
-- The library built successfully with `cmake --build --preset x64-debug`.
+- The initial API implementation built successfully after correcting callback dispatch in `Setting<T>::Set()` and `Setting<T>::Apply()`.
+- The user confirmed the original CTest suite passed (1/1).
 - Installation completed successfully with `cmake --install out/build/x64-debug`.
-- An independent Ninja-based consumer successfully ran `find_package(ParamountCPP CONFIG REQUIRED)`, linked `Paramount::ParamountCPP`, included `<Paramount/paramount.h>`, and built its executable.
-- The user confirmed the repository working tree was clean after these validations.
-- Linux and macOS builds, Release configuration, automated tests, and relocation/install-consumer tests have not yet been performed.
+- The current delivery expands callback, Registration, Registry metadata, and bulk-application coverage, and adds a standalone installed-package consumer test.
+- The expanded suite and install-consumer integration test have not yet been compiled or executed locally.
+- Linux, macOS, and Release validation remain pending.
 
 ## Initial API Implementation
 
@@ -215,23 +215,15 @@ These are agreed architectural directions, not finalized public API signatures.
 
 ## Current Phase and Immediate Next Steps
 
-Current phase: initial public API implementation. The first functional Setting, Registry, Registration, callback, explicit application, dynamic access, and category APIs are present in `include/Paramount/paramount.h`. The initial contract is documented in `docs/ARCHITECTURE.md`. Automated tests are wired through CTest; local compilation and test execution are pending.
+Current phase: initial API hardening and consumer validation. The first Setting, Registry, Registration, callback, explicit application, dynamic access, and category APIs are implemented. The initial Windows x64 Debug build and original CTest suite have passed.
 
-Completed foundation validation on the user's Windows x64 Debug environment:
-1. Configure with `cmake --preset x64-debug`.
-2. Build with `cmake --build --preset x64-debug`.
-3. Install with `cmake --install out/build/x64-debug`.
-4. Build an independent CMake consumer using `find_package(ParamountCPP CONFIG REQUIRED)` and `Paramount::ParamountCPP`.
-5. Confirm the local working tree was clean after validation.
+The current delivery expands behavioral tests, adds a standalone example that consumes the installed package, and makes that install-consumer check part of CTest. The expanded implementation has not yet been compiled or executed locally.
 
 Immediate next steps:
-1. Run the Windows x64 Debug configure, build, and CTest commands on the user's machine.
-2. Fix any compiler or test failures found during that validation.
-3. Expand tests for callback re-entrancy, bulk application behavior, category lifetime, and installed-package consumption.
-4. Add a focused usage guide with static, instance-owned, and dynamic access examples.
-5. Design persistence adapters without adding a serialization dependency to the core.
-6. Review whether the initial API needs validation policies or dirty-state tracking based on concrete consumer use cases.
-7. Validate Release and at least one non-Windows compiler before considering the initial API stable.
+1. Pull the completed API-hardening block and run Windows x64 Debug configure, build, and CTest.
+2. Fix any compiler, test, or package-consumer failures found during that validation.
+3. Validate Release and at least one non-Windows compiler.
+4. Use real consumer scenarios to decide whether validation policies, dirty-state tracking, or persistence adapters are justified before expanding the public API.
 
 Remaining work includes local Debug/Release validation, Linux/macOS validation, expanded lifecycle and callback tests, install relocation checks, persistence adapter examples, API refinement, and release/license preparation.
 
