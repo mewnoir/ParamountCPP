@@ -550,12 +550,17 @@ namespace
 
         int secondApplyCount = 0;
         int replacementApplyCount = 0;
+        bool replacementInstalled = false;
 
         second.AddOnApply([&](const int&) { ++secondApplyCount; });
         replacement.AddOnApply([&](const int&) { ++replacementApplyCount; });
         first.AddOnApply(
             [&](const int&)
             {
+                if (replacementInstalled)
+                    return;
+
+                replacementInstalled = true;
                 secondRegistration.Reset();
                 replacementRegistration = registry.Register(replacement);
             }
