@@ -343,6 +343,24 @@ Change tracking may also be useful for determining which settings differ from th
 
 The library should not add dirty-state tracking until its meaning and ownership are clear.
 
+## 8.1 Setting Validation
+
+Validation is an optional policy owned by each Setting. A Setting may store one validator with the following contract:
+
+- The validator receives the candidate value by const reference.
+- It returns `std::nullopt` to accept the value or an error message to reject it.
+- A rejected candidate causes `std::invalid_argument` to be thrown before mutation or change notification.
+- Exceptions thrown by the validator propagate unchanged.
+- The same validator is used by typed Setting mutation, reset, and Registry dynamic mutation.
+- Installing a validator checks both the current and default values before committing the validator. A failed installation leaves the previous validator unchanged.
+- Clearing the validator restores unrestricted value assignment.
+
+Validation runs before equality suppression. Therefore a candidate is subject to the Setting's policy even if it compares equal to the current value. A validator should be deterministic for a given input, should not mutate the Setting it validates, and should not depend on unsynchronized mutable external state.
+
+The validator does not belong to Registry because a Setting may be registered in multiple Registries and all access paths must enforce the same value policy. Registry remains responsible for identifier lookup and exact runtime type matching. Missing identifiers and type mismatches retain their existing boolean failure behavior; validation exceptions propagate to the caller.
+
+The initial API uses a single validator per Setting rather than a chain of Registry-specific or global policies. Consumers that need multiple rules can compose them in their validator. Cross-setting constraints and transactional validation of multiple values remain outside the initial contract.
+
 ## 9. Error Handling
 
 Public operations should make expected failure conditions observable.
@@ -428,13 +446,14 @@ The following decisions have been reviewed and selected. They define the initial
 25. **Category metadata management:** SetCategoryMetadata creates or updates an explicit category and its Registry-scoped metadata. RemoveCategory removes the explicit declaration; a category still required by registered Settings or descendants remains as a structural category.
 26. **Initial error model:** invalid paths and duplicate registrations throw std::invalid_argument. Dynamic missing-setting and type-mismatch operations report failure through optional or boolean return values.
 27. **Initial thread-safety contract:** the library is not internally synchronized. Concurrent use requires external synchronization.
+28. **Setting-owned validation:** each Setting may hold one optional validator shared by typed and dynamic mutation. The validator returns an optional error message; rejection throws std::invalid_argument before mutation or change notification. Installing a validator checks the current and default values, and clearing it restores unrestricted assignment. Registry does not own or override validation policy.
 
 ## 14. Open Design Decisions
 
 The first implementation establishes a deliberately small public API. The following areas remain candidates for future design and expansion:
 
 1. Persistence adapters and explicit serialization examples.
-2. Consumer-defined validation policies and constraints.
+2. Cross-setting validation and transactional multi-setting constraints.
 3. Dirty-state tracking and saved-value baselines.
 4. Bulk restore semantics and structured partial-failure reporting.
 5. Additional category query and mutation conveniences.
@@ -446,10 +465,9 @@ The first implementation establishes a deliberately small public API. The follow
 
 The initial public API and its first consumer example are implemented. The following review sequence focuses on unresolved concerns and should not be interpreted as approval to add every candidate feature:
 
-1. Define consumer-owned validation and constraints using representative validation use cases.
-2. Design persistence enumeration and restoration while keeping serialization formats and storage backends outside the core library.
-3. Decide whether dirty-state tracking is needed and distinguish default-value comparison from last-persisted-value comparison.
-4. Define bulk restore behavior, error reporting, and interaction with change callbacks before adding bulk mutation APIs.
-5. Review API/ABI compatibility and release guarantees after the public surface has stabilized.
+1. Design persistence enumeration and restoration while keeping serialization formats and storage backends outside the core library.
+2. Decide whether dirty-state tracking is needed and distinguish default-value comparison from last-persisted-value comparison.
+3. Define bulk restore behavior, error reporting, and interaction with change callbacks before adding bulk mutation APIs.
+4. Review API/ABI compatibility and release guarantees after the public surface has stabilized.
 
 The Setting, Registry, Registration, category, callback, and application APIs are implemented. Future API expansion should be driven by concrete consumer scenarios, explicit design decisions, and focused regression tests.
