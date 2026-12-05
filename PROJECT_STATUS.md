@@ -112,7 +112,19 @@ ParamountCPP must not serialize or persist values automatically whenever a setti
 
 Do not add a JSON dependency or a built-in serialization format to the core library.
 
-Instead, design consumer-facing access and callback mechanisms that allow an application to enumerate, read, and restore settings using its chosen serialization library or storage system. The exact API and callback contracts remain to be designed. Registry ownership, RAII registration, multiple registries, identifier uniqueness, and Registry destruction behavior have been reviewed; see the agreed decisions in `docs/ARCHITECTURE.md`.
+Instead, design consumer-facing access and callback mechanisms that allow an application to enumerate, read, and restore settings using its chosen serialization library or storage system. The exact API and callback contracts remain to be designed. Registry ownership, RAII registration, multiple registries, identifier uniqueness, Registry destruction behavior, and per-Setting hybrid category assignment have been reviewed; see the agreed decisions in `docs/ARCHITECTURE.md`.
+
+### Categories and grouping
+
+The agreed direction is a per-Setting hybrid model:
+
+- A Setting may derive its category path automatically from its identifier.
+- A Setting may instead receive an explicit category path independent of its identifier.
+- Both modes may coexist in the same Registry.
+- The Setting identifier remains its lookup identity; category paths are organizational information.
+- Automatic grouping means changing an identifier may change the derived category path. Explicit grouping avoids that coupling.
+
+The remaining category design work concerns hierarchy parsing and delimiters, explicit path syntax, category metadata, enumeration, and empty categories.
 
 ### Callbacks
 
@@ -153,6 +165,7 @@ These are agreed architectural directions, not finalized public API signatures.
 - Added `PROJECT_STATUS.md` to preserve project state, working agreements, validation results, and next steps.
 - Added `docs/ARCHITECTURE.md` as the architecture proposal covering responsibilities, access models, lifecycle, callbacks, persistence boundaries, and unresolved design decisions.
 - Reviewed and documented the hybrid declaration direction, external Setting ownership, non-owning Registry associations, RAII Registration, multiple Registries, explicit Setting lifetime contract, shared Registry control state, and automatic invalidation on Registry destruction.
+- Agreed on per-Setting hybrid category assignment: categories may be derived automatically from identifiers or assigned explicitly, and both modes may coexist within one Registry. The Setting identifier remains independent of its organizational category path.
 - The architecture document records agreed architectural decisions separately from unresolved design questions. It is not a finalized public API specification.
 
 ### Current Foundation Commits
@@ -175,7 +188,7 @@ These are agreed architectural directions, not finalized public API signatures.
 
 ## Current Phase and Immediate Next Steps
 
-Current phase: architecture review and public API design. The initial ownership, registration, and Registry lifetime decisions have been reviewed and documented; category design is the next focus.
+Current phase: architecture review and public API design. The ownership, registration, Registry lifetime, and category-assignment strategy have been reviewed and documented. The remaining category work is to define hierarchy syntax, metadata, and enumeration behavior.
 
 Completed foundation validation on the user's Windows x64 Debug environment:
 1. Configure with `cmake --preset x64-debug`.
@@ -186,7 +199,7 @@ Completed foundation validation on the user's Windows x64 Debug environment:
 
 Immediate next steps:
 1. Pull the latest `setup/library-foundation` commit containing the reviewed architecture and project status updates.
-2. Define the category model, including hierarchy, identity, metadata, and its relationship to setting identifiers.
+2. Define category hierarchy parsing, explicit path syntax, metadata, and enumeration behavior.
 3. Refine concrete usage scenarios for static declarations, instance-owned settings, and dynamic access.
 4. Decide the declaration API and static initialization strategy.
 5. Define the dynamic type/value representation and initial supported types.
