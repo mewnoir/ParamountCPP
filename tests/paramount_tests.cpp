@@ -2,6 +2,7 @@
 
 #include <any>
 #include <cstdint>
+#include <functional>
 #include <limits>
 #include <stdexcept>
 #include <string>
@@ -848,6 +849,35 @@ namespace
         Require(setting.HasValidator());
     }
 
+    void TestValidatorCanClearItselfDuringValidation()
+    {
+        Paramount::Setting<int> setting{
+            "audio.volume",
+            50
+        };
+
+        setting.SetValidator(
+            [&setting](const int& value) -> std::optional<std::string>
+            {
+                if (value == 60)
+                    setting.ClearValidator();
+
+                if (value < 0 || value > 100)
+                    return "Volume is outside the supported range.";
+
+                return std::nullopt;
+            }
+        );
+
+        Require(setting.HasValidator());
+        Require(setting.Set(60));
+        Require(setting.Get() == 60);
+        Require(!setting.HasValidator());
+
+        Require(setting.Set(120));
+        Require(setting.Get() == 120);
+    }
+
     void TestValidatorRejectsDefaultValue()
     {
         Paramount::Setting<int> setting{
@@ -873,6 +903,52 @@ namespace
         Require(!setting.HasValidator());
         Require(setting.Get() == 100);
     }
+
+    struct ReentrantCopyValue
+    {
+        explicit ReentrantCopyValue(int value)
+            : Value{ value }
+        {
+        }
+
+        ReentrantCopyValue(const ReentrantCopyValue& other)
+            : Value{ other.Value }
+        {
+            if (OnCopy)
+                OnCopy();
+        }
+
+        ReentrantCopyValue& operator=(const ReentrantCopyValue& other)
+        {
+            Value = other.Value;
+            return *this;
+        }
+
+        static inline std::function<void()> OnCopy;
+        int Value = 0;
+    };
+
+    struct ReentrantComparableValue
+    {
+        explicit ReentrantComparableValue(int value)
+            : Value{ value }
+        {
+        }
+
+        ReentrantComparableValue(const ReentrantComparableValue&) = default;
+        ReentrantComparableValue& operator=(const ReentrantComparableValue&) = default;
+
+        bool operator==(const ReentrantComparableValue& other) const
+        {
+            if (OnCompare)
+                OnCompare();
+
+            return Value == other.Value;
+        }
+
+        static inline std::function<void()> OnCompare;
+        int Value = 0;
+    };
 
     struct CopyOnlyValue
     {
@@ -1522,6 +1598,48 @@ namespace
         Require(states[2].IsDirty == true);
     }
 
+    void TestRegistrySnapshotHandlesReentrantUnregistration()
+    {
+        Paramount::Setting<ReentrantCopyValue> value{
+            "reentrant.value",
+            ReentrantCopyValue{ 1 }
+        };
+        Paramount::Registry registry;
+        auto registration = registry.Register(value);
+
+        ReentrantCopyValue::OnCopy = [&registration]
+        {
+            registration.Reset();
+        };
+
+        const Paramount::RegistrySnapshot snapshot = registry.GetSnapshot();
+        ReentrantCopyValue::OnCopy = nullptr;
+
+        Require(snapshot.Entries.empty());
+        Require(!registry.Contains("reentrant.value"));
+    }
+
+    void TestRegistryDirtyStateHandlesReentrantUnregistration()
+    {
+        Paramount::Setting<ReentrantComparableValue> value{
+            "reentrant.value",
+            ReentrantComparableValue{ 1 }
+        };
+        Paramount::Registry registry;
+        auto registration = registry.Register(value);
+
+        ReentrantComparableValue::OnCompare = [&registration]
+        {
+            registration.Reset();
+        };
+
+        const auto states = registry.GetDirtyStates();
+        ReentrantComparableValue::OnCompare = nullptr;
+
+        Require(states.empty());
+        Require(!registry.Contains("reentrant.value"));
+    }
+
     void TestRegistryMarkSaved()
     {
         Paramount::Setting<int> width{ "graphics.width", 1280 };
@@ -1599,6 +1717,7 @@ int main()
     TestIdentifierAndCategoryValidation();
     TestValidation();
     TestValidatorInstallationAndExceptions();
+    TestValidatorCanClearItselfDuringValidation();
     TestValidatorRejectsDefaultValue();
     TestSettingPreparesNotificationsBeforeMutation();
     TestMarkSavedPreservesBaselineWhenCopyFails();
@@ -1618,6 +1737,8 @@ int main()
     TestDirtyStateWithCallbacksAndValidation();
     TestMarkSavedSupportsCopyOnlyValues();
     TestRegistryDirtyStateEnumeration();
+    TestRegistrySnapshotHandlesReentrantUnregistration();
+    TestRegistryDirtyStateHandlesReentrantUnregistration();
     TestRegistryMarkSaved();
     TestNonComparableValueAssignments();
     return 0;
