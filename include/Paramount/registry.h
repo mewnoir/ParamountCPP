@@ -231,12 +231,17 @@ namespace Paramount
         template <typename T>
         std::optional<T> Get(std::string_view identifier) const
         {
-            const auto iterator = m_State->Settings.find(identifier);
-            if (iterator == m_State->Settings.end())
-                return std::nullopt;
+            std::uint64_t registrationId = 0;
+            const SettingBase* setting = nullptr;
 
-            const std::uint64_t registrationId = iterator->second.RegistrationId;
-            const SettingBase* setting = iterator->second.Setting;
+            {
+                const auto iterator = m_State->Settings.find(identifier);
+                if (iterator == m_State->Settings.end())
+                    return std::nullopt;
+
+                registrationId = iterator->second.RegistrationId;
+                setting = iterator->second.Setting;
+            }
 
             if (setting->GetType() != typeid(T))
                 return std::nullopt;
@@ -273,14 +278,19 @@ namespace Paramount
 
             for (const auto& [identifier, registrationId] : registrations)
             {
-                const auto iterator = m_State->Settings.find(identifier);
-                if (iterator == m_State->Settings.end()
-                    || iterator->second.RegistrationId != registrationId)
+                const SettingBase* setting = nullptr;
+
                 {
-                    continue;
+                    const auto iterator = m_State->Settings.find(identifier);
+                    if (iterator == m_State->Settings.end()
+                        || iterator->second.RegistrationId != registrationId)
+                    {
+                        continue;
+                    }
+
+                    setting = iterator->second.Setting;
                 }
 
-                const SettingBase* setting = iterator->second.Setting;
                 std::any value = setting->GetValue();
 
                 const auto current = m_State->Settings.find(identifier);
@@ -331,17 +341,24 @@ namespace Paramount
                     };
                 }
 
-                const auto iterator = m_State->Settings.find(entry.Identifier);
-                if (iterator == m_State->Settings.end())
+                std::uint64_t registrationId = 0;
+                const SettingBase* setting = nullptr;
+
                 {
-                    return SnapshotRestoreResult{
-                        SnapshotRestoreStatus::MissingSetting,
-                        0,
-                        entry.Identifier
-                    };
+                    const auto iterator = m_State->Settings.find(entry.Identifier);
+                    if (iterator == m_State->Settings.end())
+                    {
+                        return SnapshotRestoreResult{
+                            SnapshotRestoreStatus::MissingSetting,
+                            0,
+                            entry.Identifier
+                        };
+                    }
+
+                    registrationId = iterator->second.RegistrationId;
+                    setting = iterator->second.Setting;
                 }
 
-                const SettingBase* setting = iterator->second.Setting;
                 if (setting->GetType() != std::type_index{ entry.Value.type() })
                 {
                     return SnapshotRestoreResult{
@@ -354,7 +371,7 @@ namespace Paramount
                 targets.push_back(
                     RestoreTarget{
                         &entry,
-                        iterator->second.RegistrationId
+                        registrationId
                     }
                 );
             }
@@ -364,19 +381,25 @@ namespace Paramount
             for (const RestoreTarget& target : targets)
             {
                 const std::string& identifier = target.Entry->Identifier;
-                const auto iterator = m_State->Settings.find(identifier);
+                SettingBase* setting = nullptr;
 
-                if (iterator == m_State->Settings.end()
-                    || iterator->second.RegistrationId != target.RegistrationId)
                 {
-                    return SnapshotRestoreResult{
-                        SnapshotRestoreStatus::RegistrationChanged,
-                        result.RestoredCount,
-                        identifier
-                    };
+                    const auto iterator = m_State->Settings.find(identifier);
+
+                    if (iterator == m_State->Settings.end()
+                        || iterator->second.RegistrationId != target.RegistrationId)
+                    {
+                        return SnapshotRestoreResult{
+                            SnapshotRestoreStatus::RegistrationChanged,
+                            result.RestoredCount,
+                            identifier
+                        };
+                    }
+
+                    setting = iterator->second.Setting;
                 }
 
-                iterator->second.Setting->SetValue(target.Entry->Value);
+                setting->SetValue(target.Entry->Value);
                 ++result.RestoredCount;
             }
 
@@ -392,14 +415,19 @@ namespace Paramount
 
             for (const auto& [identifier, registrationId] : registrations)
             {
-                const auto iterator = m_State->Settings.find(identifier);
-                if (iterator == m_State->Settings.end()
-                    || iterator->second.RegistrationId != registrationId)
+                const SettingBase* setting = nullptr;
+
                 {
-                    continue;
+                    const auto iterator = m_State->Settings.find(identifier);
+                    if (iterator == m_State->Settings.end()
+                        || iterator->second.RegistrationId != registrationId)
+                    {
+                        continue;
+                    }
+
+                    setting = iterator->second.Setting;
                 }
 
-                const SettingBase* setting = iterator->second.Setting;
                 const std::optional<bool> isDirty = setting->GetDirtyState();
 
                 const auto current = m_State->Settings.find(identifier);
@@ -450,14 +478,20 @@ namespace Paramount
 
             for (const auto& [identifier, registrationId] : registrations)
             {
-                const auto iterator = m_State->Settings.find(identifier);
-                if (iterator == m_State->Settings.end())
-                    continue;
+                SettingBase* setting = nullptr;
 
-                if (iterator->second.RegistrationId != registrationId)
-                    continue;
+                {
+                    const auto iterator = m_State->Settings.find(identifier);
+                    if (iterator == m_State->Settings.end())
+                        continue;
 
-                iterator->second.Setting->Apply();
+                    if (iterator->second.RegistrationId != registrationId)
+                        continue;
+
+                    setting = iterator->second.Setting;
+                }
+
+                setting->Apply();
             }
         }
 
