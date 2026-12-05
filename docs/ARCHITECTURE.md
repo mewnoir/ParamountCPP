@@ -170,6 +170,8 @@ Type mismatches, missing identifiers, and invalid values must be reported explic
 
 The initial runtime representation is std::any with exact type matching. Setting value types must be copy constructible and copy assignable. No implicit conversions are performed.
 
+Typed reads copy the requested value and verify that the original registration identity remains active after the copy operation. If user-defined copy behavior unregisters or replaces that registration, the read reports no value. This protects Registry lookup consistency during reentrant value copies without extending Setting object lifetimes.
+
 ### 4.5 Registry Snapshots
 
 A Registry can capture the current values of all registered Settings in a format-independent snapshot.
