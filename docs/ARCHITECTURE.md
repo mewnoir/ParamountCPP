@@ -100,7 +100,7 @@ The intended contract is:
 - A Registration that outlives its Registry becomes inactive and can subsequently be destroyed safely.
 - A Registration does not become active again if another Registry is later created.
 
-The consumer must ensure that each Setting remains alive while any Registration referring to it is active. Destroying a Setting while one or more registrations remain active violates the lifetime contract and is unsupported.
+The consumer must ensure that each Setting remains alive while any Registration referring to it is active and while any operation is currently using it. This includes in-flight Registry calls and callback or validator dispatch, even if a callback resets the Registration during that operation. Unregistration does not cancel an operation already executing on the Setting. Destroying a Setting while a registration is active or an operation is using it violates the lifetime contract and is unsupported.
 
 The registry's internal registration identity must be distinct from the Setting's public string identifier. This allows each connection to be removed independently and prevents an old connection from accidentally removing a later registration that reuses an identifier.
 
@@ -273,7 +273,7 @@ A Setting exposes its value through typed access and can be read or written dyna
 
 For equality-comparable values, assigning an equivalent value is a no-op and does not emit a change callback. For types without equality comparison, every accepted assignment is treated as a change. An optional Setting-owned validator runs before equality comparison and mutation; rejected values throw `std::invalid_argument`.
 
-Before changing the stored value, Set prepares the previous-value copy, the callback argument snapshot, and a copy of the callback list. If any of these preparation steps throws, the stored value remains unchanged and no callback runs. The value is then assigned before change callbacks are invoked. Callback execution is synchronous. Callback lists are snapshotted before invocation, so callback registration or removal during notification affects subsequent notifications. Callback exceptions propagate to the caller; the value remains modified and later callbacks in that notification are not invoked. An exception thrown by the value type's own assignment operator may still leave that value partially modified; ParamountCPP cannot strengthen arbitrary user-defined assignment semantics.
+Before changing the stored value, Set prepares the previous-value copy, the callback argument snapshot, and a snapshot of shared callback references. If any of these preparation steps throws, the stored value remains unchanged and no callback runs. The value is then assigned before change callbacks are invoked. Callback execution is synchronous. Callback lists are snapshotted before invocation, so callback registration or removal during notification affects subsequent notifications. Callback exceptions propagate to the caller; the value remains modified and later callbacks in that notification are not invoked. An exception thrown by the value type's own assignment operator may still leave that value partially modified; ParamountCPP cannot strengthen arbitrary user-defined assignment semantics.
 
 ## 6. Modification, Application, and Persistence
 
@@ -287,7 +287,7 @@ A successful modification may produce a change notification. It must not implici
 
 The initial callback contract is deliberately synchronous. Change callbacks receive the previous and current values and run after the stored value has changed. Apply callbacks receive a snapshot of the current value and run only when the consumer explicitly requests application. Change and apply callbacks are separate.
 
-For a change notification, the previous value, candidate value, and callback list are prepared before the stored value is assigned. Failures while preparing these notification arguments therefore occur before mutation. The value type's own assignment operator remains responsible for its exception guarantee. Callback lists are copied before invocation. Adding or removing callbacks during an invocation affects subsequent invocations, not the active snapshot. Re-entrant Setting modifications are permitted. Exceptions thrown by callbacks propagate to the caller; they do not roll back a successful value modification.
+For a change notification, the previous value, candidate value, and callback list are prepared before the stored value is assigned. Failures while preparing these notification arguments therefore occur before mutation. The value type's own assignment operator remains responsible for its exception guarantee. Callback lists are snapshotted by copying shared references rather than user-defined callable targets. This keeps active callables alive if they are removed or replaced and avoids invoking callable copy constructors while preparing a dispatch snapshot. Adding or removing callbacks during an invocation affects subsequent invocations, not the active snapshot. Re-entrant Setting modifications are permitted. Exceptions thrown by callbacks propagate to the caller; they do not roll back a successful value modification.
 
 ### 6.2 Application
 
@@ -344,7 +344,7 @@ Registration is expected to be non-copyable and movable. Destroying an active Re
 
 A Setting may be registered in multiple Registries simultaneously. Each association has an independent Registration and can be removed without affecting the other Registries.
 
-The consumer must keep a Setting alive until all active Registrations referring to it have been destroyed. The library does not extend the Setting's lifetime or automatically detect premature Setting destruction.
+The consumer must keep a Setting alive until all active Registrations referring to it have been destroyed and until every operation currently using it has completed. This includes in-flight Registry calls and callback or validator dispatch, even if a callback resets its Registration. Unregistration does not cancel an operation already executing on the Setting. The library does not extend the Setting's lifetime or automatically detect premature Setting destruction.
 
 Duplicate registration of the same Setting within one Registry is rejected. Different Settings with the same identifier in one Registry are also rejected. Identifier uniqueness is scoped to an individual Registry.
 
@@ -362,7 +362,7 @@ Registry destruction is cleanup only. It must not invoke setting callbacks, appl
 
 Callbacks are integration points, not a substitute for a defined lifecycle.
 
-Callbacks are owned by their Setting and are registered through movable numeric callback identifiers. Change and apply callbacks are stored separately. Invocation is synchronous and uses a snapshot of the callback list. Re-entrant modifications are permitted. Exceptions propagate and are not swallowed. Callbacks must not retain references to callback arguments beyond the invocation.
+Callbacks are owned by their Setting and are registered through movable numeric callback identifiers. Change and apply callbacks are stored separately behind shared ownership. Invocation is synchronous and uses a snapshot of shared callback references, so removing a callback cannot destroy its callable while it is executing and snapshot creation does not copy user-defined callable targets. Re-entrant modifications are permitted. Exceptions propagate and are not swallowed. Callbacks must not retain references to callback arguments beyond the invocation.
 
 The implementation is not internally synchronized. Callers must externally synchronize concurrent access and must preserve Setting lifetimes while callbacks or Registry operations can access them.
 
@@ -399,7 +399,7 @@ Validation is an optional policy owned by each Setting. A Setting may store one 
 - Installing a validator checks both the current and default values before committing the validator. A failed installation leaves the previous validator unchanged.
 - Clearing the validator restores unrestricted value assignment.
 
-Validation runs before equality suppression. Therefore a candidate is subject to the Setting's policy even if it compares equal to the current value. A validator should be deterministic for a given input, should not mutate the Setting it validates, and should not depend on unsynchronized mutable external state.
+Validation runs before equality suppression. Therefore a candidate is subject to the Setting's policy even if it compares equal to the current value. The active validator is retained by shared ownership during invocation, so clearing or replacing it cannot destroy the callable while it is running. A validator should be deterministic for a given input, should not mutate the Setting it validates, and should not depend on unsynchronized mutable external state.
 
 The validator does not belong to Registry because a Setting may be registered in multiple Registries and all access paths must enforce the same value policy. Registry remains responsible for identifier lookup and exact runtime type matching. Missing identifiers and type mismatches retain their existing boolean failure behavior; validation exceptions propagate to the caller.
 
