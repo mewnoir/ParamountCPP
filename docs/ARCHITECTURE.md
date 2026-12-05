@@ -132,14 +132,27 @@ A candidate usage shape is:
 Setting<int> WindowWidth{ "window.width", 1280 };
 ```
 
-The initial declaration mechanism is an externally owned Setting object. It can be declared at namespace scope or as a member of an application-owned object, then registered with one or more Registries.
+The declaration mechanism is an externally owned Setting object. It can be declared at namespace scope, exposed through a function-local static accessor, or stored as a member of an application-owned object. The same object can then be registered with one or more Registries.
 
-Regardless of syntax:
+The supported declaration patterns have distinct use cases:
+
+- **Namespace-scope object:** use an `inline` variable for simple application-wide settings that can be initialized independently. This is suitable for declarations in public or shared headers.
+- **Function-local static accessor:** use a function-local static when lazy initialization is useful or when initialization must not depend on cross-translation-unit dynamic initialization order. C++11 guarantees thread-safe initialization of function-local statics.
+- **Instance member:** use an application-owned object when separate profiles, sessions, components, or application instances need independent Setting state.
+
+These are standard C++ declaration patterns. ParamountCPP should not add declaration macros, a global Setting registry, or a singleton Registry merely to wrap them.
+
+Consumers should avoid cross-translation-unit initialization dependencies between namespace-scope Settings and other global objects. In particular, constructing a Setting should not require accessing another dynamically initialized global object. A Registry should normally be created under explicit application ownership, such as in `main` or an application context, and Settings should be registered explicitly after both objects are available.
+
+Static storage duration does not eliminate destruction-order hazards. The consumer must ensure that each Setting outlives all active Registrations referring to it. Callbacks that capture references to shorter-lived objects must be removed before those objects are destroyed. A function-local static remains alive until program shutdown, but its destruction order relative to other static objects still depends on initialization order.
+
+Regardless of declaration pattern:
 
 - The value type must be preserved.
-- The setting must resolve to the same underlying state used by dynamic lookup.
-- Registration and lifetime must not depend on fragile static initialization ordering.
-- The API must clearly define what happens when a setting is not registered or its manager is unavailable.
+- Static and dynamic access must resolve to the same underlying Setting state.
+- Registration must remain explicit and independent of declaration syntax.
+- The consumer remains responsible for the Setting lifetime contract.
+- An unregistered Setting remains usable through its typed interface; it is simply unavailable through Registry lookup and bulk operations.
 
 ### 4.4 Dynamic Access
 
@@ -433,12 +446,10 @@ The first implementation establishes a deliberately small public API. The follow
 
 The initial public API and its first consumer example are implemented. The following review sequence focuses on unresolved concerns and should not be interpreted as approval to add every candidate feature:
 
-1. Review safe static Setting declaration patterns, including function-local statics and cross-translation-unit initialization behavior.
-2. Validate the supported value-type contract, including copy-only types, equality behavior, and the cost and semantics of type erasure.
-3. Define consumer-owned validation and constraints only after identifying representative validation use cases.
-4. Design persistence enumeration and restoration while keeping serialization formats and storage backends outside the core library.
-5. Decide whether dirty-state tracking is needed and distinguish default-value comparison from last-persisted-value comparison.
-6. Define bulk restore behavior, error reporting, and interaction with change callbacks before adding bulk mutation APIs.
-7. Review API/ABI compatibility and release guarantees after the public surface has stabilized.
+1. Define consumer-owned validation and constraints using representative validation use cases.
+2. Design persistence enumeration and restoration while keeping serialization formats and storage backends outside the core library.
+3. Decide whether dirty-state tracking is needed and distinguish default-value comparison from last-persisted-value comparison.
+4. Define bulk restore behavior, error reporting, and interaction with change callbacks before adding bulk mutation APIs.
+5. Review API/ABI compatibility and release guarantees after the public surface has stabilized.
 
 The Setting, Registry, Registration, category, callback, and application APIs are implemented. Future API expansion should be driven by concrete consumer scenarios, explicit design decisions, and focused regression tests.
