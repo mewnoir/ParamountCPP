@@ -129,7 +129,7 @@ The agreed direction is a per-Setting hybrid model:
 
 Category metadata is descriptive and does not alter category identity, Setting identifiers, or Setting values. Category definitions and presentation metadata belong to each Registry rather than to Settings, allowing the same Setting to be presented differently by independent Registries.
 
-Malformed identifiers with empty period-delimited segments are rejected without normalization. Identifiers without periods remain valid and belong to the Registry root unless explicitly grouped. Character restrictions, whitespace policy, case sensitivity, explicit path syntax, ordering semantics, category enumeration, and empty categories remain open.
+Malformed identifiers and explicit category paths with empty period-delimited segments are rejected without normalization. Explicit paths use `.` as the hierarchy delimiter; an omitted explicit path represents Registry-root assignment. Category metadata may define an integer `Order`, with ascending order and deterministic path-based tie-breaking. Category enumeration exposes a hierarchical tree with direct Settings, child categories, and separately enumerated root Settings. Explicit empty categories are supported; automatically derived categories exist only while required by registered Settings. Character restrictions, whitespace policy, case sensitivity, and the exact category metadata management API remain open.
 
 ### Callbacks
 
@@ -175,6 +175,10 @@ These are agreed architectural directions, not finalized public API signatures.
 - Agreed on the period (`.`) as the delimiter for automatic category hierarchy. Identifier segments before the final segment form the category path; an identifier without a period remains at the Registry root unless explicitly grouped.
 - Agreed that categories may optionally expose a display name, description, and ordering value. Automatically derived categories require no separate declaration or metadata; category metadata remains descriptive.
 - Agreed that category definitions and presentation metadata are Registry-scoped rather than Setting-owned. The same Setting may therefore have different category presentation in different Registries.
+- Defined explicit category paths to use the period (`.`) delimiter and the same non-empty-segment structural validation as automatic paths; an omitted explicit path represents Registry-root assignment.
+- Defined deterministic category ordering using an optional integer `Order`, ascending numeric order, and ordinal category-path comparison for ties and unordered categories.
+- Defined hierarchical category enumeration with direct Setting membership, child categories, separately enumerated Registry-root Settings, and no duplication of Settings into ancestor categories.
+- Agreed that explicitly declared empty categories may persist until removed, while automatically derived categories exist only while required by registered Settings; intermediate ancestors are represented as structural nodes.
 - The architecture document records agreed architectural decisions separately from unresolved design questions. It is not a finalized public API specification.
 
 ### Current Foundation Commits
@@ -197,7 +201,7 @@ These are agreed architectural directions, not finalized public API signatures.
 
 ## Current Phase and Immediate Next Steps
 
-Current phase: architecture review and public API design. The ownership, registration, Registry lifetime, and category-assignment strategy have been reviewed and documented. The automatic hierarchy delimiter is defined as the period (`.`). Strict structural validation for automatic category identifiers is defined. Remaining category work covers explicit path syntax, character and whitespace rules, case sensitivity, ordering semantics, enumeration, and empty categories.
+Current phase: architecture review and public API design. The ownership, registration, Registry lifetime, and category-assignment strategy have been reviewed and documented. The automatic hierarchy delimiter is defined as the period (`.`). Category structure is defined: automatic and explicit paths use period-delimited non-empty segments; malformed paths are rejected; category ordering is deterministic; enumeration is hierarchical; and explicit empty categories are supported. Remaining category work covers identifier character and whitespace rules, case sensitivity, and the exact category metadata management API.
 
 Completed foundation validation on the user's Windows x64 Debug environment:
 1. Configure with `cmake --preset x64-debug`.
@@ -208,7 +212,7 @@ Completed foundation validation on the user's Windows x64 Debug environment:
 
 Immediate next steps:
 1. Pull the latest `setup/library-foundation` commit containing the reviewed architecture and project status updates.
-2. Define explicit category path syntax, identifier character and whitespace rules, case sensitivity, ordering semantics, and category enumeration/empty-category behavior.
+2. Define identifier character and whitespace rules, case sensitivity, and the category metadata declaration/update/removal API.
 3. Refine concrete usage scenarios for static declarations, instance-owned settings, and dynamic access.
 4. Decide the declaration API and static initialization strategy.
 5. Define the dynamic type/value representation and initial supported types.
