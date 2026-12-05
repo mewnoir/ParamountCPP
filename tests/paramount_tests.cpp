@@ -159,6 +159,32 @@ namespace
         assert(updatedRoots.size() == 2);
     }
 
+
+    void TestExplicitApplication()
+    {
+        Paramount::Setting<int> width{ "graphics.width", 1280 };
+        Paramount::Registry registry;
+        auto registration = registry.Register(width);
+
+        int appliedValue = 0;
+        width.AddOnApply(
+            [&](const int& value)
+            {
+                appliedValue = value;
+            }
+        );
+
+        width.Set(1920);
+        assert(appliedValue == 0);
+        assert(registry.Apply("graphics.width"));
+        assert(appliedValue == 1920);
+
+        width.Set(2560);
+        registry.ApplyAll();
+        assert(appliedValue == 2560);
+        assert(!registry.Apply("graphics.missing"));
+    }
+
     void TestIdentifierValidation()
     {
         bool rejected = false;
@@ -195,6 +221,7 @@ int main()
     TestRegistrationLifetime();
     TestDuplicateRegistration();
     TestCategoryEnumeration();
+    TestExplicitApplication();
     TestIdentifierValidation();
     return 0;
 }
