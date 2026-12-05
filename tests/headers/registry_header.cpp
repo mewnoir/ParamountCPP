@@ -9,5 +9,8 @@ void CompileRegistryHeader()
     Paramount::Registry registry;
     auto registration = registry.Register(setting);
 
+    if (!registration.IsActive())
+        return;
+
     registry.Get<int>("header.registry");
 }
