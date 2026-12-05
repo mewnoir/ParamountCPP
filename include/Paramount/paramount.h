@@ -104,6 +104,7 @@ namespace Paramount
         virtual std::type_index GetType() const noexcept = 0;
         virtual std::any GetValue() const = 0;
         virtual bool SetValue(const std::any& value) = 0;
+        virtual void Apply() = 0;
 
     private:
         std::string m_Identifier;
@@ -115,10 +116,12 @@ namespace Paramount
     class Setting final : public SettingBase
     {
         static_assert(std::is_copy_constructible_v<T>, "Setting values must be copy constructible.");
+        static_assert(std::is_copy_assignable_v<T>, "Setting values must be copy assignable.");
 
     public:
         using ValueType = T;
         using ChangeCallback = std::function<void(const T&, const T&)>;
+        using ApplyCallback = std::function<void(const T&)>;
 
         Setting(std::string identifier, T defaultValue)
             : SettingBase{ std::move(identifier) },
@@ -196,6 +199,43 @@ namespace Paramount
             return true;
         }
 
+        std::uint64_t AddOnApply(ApplyCallback callback)
+        {
+            if (!callback)
+                throw std::invalid_argument{ "An apply callback cannot be empty." };
+
+            const std::uint64_t callbackId = m_NextCallbackId++;
+            m_ApplyCallbacks.emplace_back(callbackId, std::move(callback));
+            return callbackId;
+        }
+
+        bool RemoveOnApply(std::uint64_t callbackId)
+        {
+            const auto iterator = std::find_if(
+                m_ApplyCallbacks.begin(),
+                m_ApplyCallbacks.end(),
+                [callbackId](const auto& entry)
+                {
+                    return entry.first == callbackId;
+                }
+            );
+
+            if (iterator == m_ApplyCallbacks.end())
+                return false;
+
+            m_ApplyCallbacks.erase(iterator);
+            return true;
+        }
+
+        void Apply() override
+        {
+            const T currentValue = m_Value;
+            const auto callbacks = m_ApplyCallbacks;
+
+            for (const auto& callback : callbacks)
+                callback(currentValue);
+        }
+
         std::type_index GetType() const noexcept override
         {
             return typeid(T);
@@ -221,6 +261,7 @@ namespace Paramount
         T m_Value;
         std::uint64_t m_NextCallbackId = 1;
         std::vector<std::pair<std::uint64_t, ChangeCallback>> m_Callbacks;
+        std::vector<std::pair<std::uint64_t, ApplyCallback>> m_ApplyCallbacks;
     };
 
     struct CategoryMetadata
@@ -401,6 +442,22 @@ namespace Paramount
         {
             SettingBase* setting = Find(identifier);
             return setting && setting->SetValue(value);
+        }
+
+        bool Apply(std::string_view identifier)
+        {
+            SettingBase* setting = Find(identifier);
+            if (!setting)
+                return false;
+
+            setting->Apply();
+            return true;
+        }
+
+        void ApplyAll()
+        {
+            for (const auto& [identifier, entry] : m_State->Settings)
+                entry.Setting->Apply();
         }
 
         void SetCategoryMetadata(std::string path, CategoryMetadata metadata)
