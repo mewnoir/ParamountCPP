@@ -26,8 +26,8 @@ target_compile_features(
 target_include_directories(
     ParamountCPP
     PUBLIC
-        $<BUILD_INTERFACE:\${CMAKE_CURRENT_SOURCE_DIR}/include>
-        $<INSTALL_INTERFACE:\${CMAKE_INSTALL_INCLUDEDIR}>
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+        $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
 )
 
 set_target_properties(
@@ -55,15 +55,16 @@ if(BUILD_TESTING)
     add_test(
         NAME ParamountCPPInstallConsumer
         COMMAND
-            "\${CMAKE_COMMAND}"
-            "-DParamountCPPBuildDir=\${CMAKE_BINARY_DIR}"
-            "-DParamountCPPExampleSourceDir=\${CMAKE_CURRENT_SOURCE_DIR}/examples/basic_usage"
-            "-DParamountCPPTestDir=\${CMAKE_CURRENT_BINARY_DIR}/tests/install-consumer"
-            "-DParamountCPPGenerator=\${CMAKE_GENERATOR}"
-            "-DParamountCPPGeneratorPlatform=\${CMAKE_GENERATOR_PLATFORM}"
-            "-DParamountCPPGeneratorToolset=\${CMAKE_GENERATOR_TOOLSET}"
-            "-DParamountCPPBuildType=\${CMAKE_BUILD_TYPE}"
-            -P "\${CMAKE_CURRENT_SOURCE_DIR}/tests/run_install_consumer.cmake"
+            "${CMAKE_COMMAND}"
+            "-DParamountCPPBuildDir=${CMAKE_BINARY_DIR}"
+            "-DParamountCPPExampleSourceDir=${CMAKE_CURRENT_SOURCE_DIR}/examples/basic_usage"
+            "-DParamountCPPTestDir=${CMAKE_CURRENT_BINARY_DIR}/tests/install-consumer"
+            "-DParamountCPPGenerator=${CMAKE_GENERATOR}"
+            "-DParamountCPPGeneratorPlatform=${CMAKE_GENERATOR_PLATFORM}"
+            "-DParamountCPPGeneratorToolset=${CMAKE_GENERATOR_TOOLSET}"
+            "-DParamountCPPBuildType=${CMAKE_BUILD_TYPE}"
+            "-DParamountCPPCtestCommand=${CMAKE_CTEST_COMMAND}"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/run_install_consumer.cmake"
     )
 
     set_tests_properties(
@@ -76,39 +77,39 @@ endif()
 install(
     TARGETS ParamountCPP
     EXPORT ParamountCPPTargets
-    ARCHIVE DESTINATION "\${CMAKE_INSTALL_LIBDIR}"
-    LIBRARY DESTINATION "\${CMAKE_INSTALL_LIBDIR}"
-    RUNTIME DESTINATION "\${CMAKE_INSTALL_BINDIR}"
-    INCLUDES DESTINATION "\${CMAKE_INSTALL_INCLUDEDIR}"
+    ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}"
+    LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}"
+    RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
+    INCLUDES DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}"
 )
 
 install(
-    DIRECTORY "\${CMAKE_CURRENT_SOURCE_DIR}/include/"
-    DESTINATION "\${CMAKE_INSTALL_INCLUDEDIR}"
+    DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/include/"
+    DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}"
 )
 
 configure_package_config_file(
-    "\${CMAKE_CURRENT_SOURCE_DIR}/cmake/ParamountCPPConfig.cmake.in"
-    "\${CMAKE_CURRENT_BINARY_DIR}/ParamountCPPConfig.cmake"
-    INSTALL_DESTINATION "\${CMAKE_INSTALL_LIBDIR}/cmake/ParamountCPP"
+    "${CMAKE_CURRENT_SOURCE_DIR}/cmake/ParamountCPPConfig.cmake.in"
+    "${CMAKE_CURRENT_BINARY_DIR}/ParamountCPPConfig.cmake"
+    INSTALL_DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/ParamountCPP"
 )
 
 write_basic_package_version_file(
-    "\${CMAKE_CURRENT_BINARY_DIR}/ParamountCPPConfigVersion.cmake"
-    VERSION "\${PROJECT_VERSION}"
+    "${CMAKE_CURRENT_BINARY_DIR}/ParamountCPPConfigVersion.cmake"
+    VERSION "${PROJECT_VERSION}"
     COMPATIBILITY SameMajorVersion
 )
 
 install(
     FILES
-        "\${CMAKE_CURRENT_BINARY_DIR}/ParamountCPPConfig.cmake"
-        "\${CMAKE_CURRENT_BINARY_DIR}/ParamountCPPConfigVersion.cmake"
-    DESTINATION "\${CMAKE_INSTALL_LIBDIR}/cmake/ParamountCPP"
+        "${CMAKE_CURRENT_BINARY_DIR}/ParamountCPPConfig.cmake"
+        "${CMAKE_CURRENT_BINARY_DIR}/ParamountCPPConfigVersion.cmake"
+    DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/ParamountCPP"
 )
 
 install(
     EXPORT ParamountCPPTargets
     FILE ParamountCPPTargets.cmake
     NAMESPACE Paramount::
-    DESTINATION "\${CMAKE_INSTALL_LIBDIR}/cmake/ParamountCPP"
+    DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/ParamountCPP"
 )
