@@ -1619,6 +1619,27 @@ namespace
         Require(!registry.Contains("reentrant.value"));
     }
 
+    void TestRegistryTypedReadHandlesReentrantUnregistration()
+    {
+        Paramount::Setting<ReentrantCopyValue> value{
+            "reentrant.value",
+            ReentrantCopyValue{ 1 }
+        };
+        Paramount::Registry registry;
+        auto registration = registry.Register(value);
+
+        ReentrantCopyValue::OnCopy = [&registration]
+        {
+            registration.Reset();
+        };
+
+        const auto result = registry.Get<ReentrantCopyValue>("reentrant.value");
+        ReentrantCopyValue::OnCopy = nullptr;
+
+        Require(!result.has_value());
+        Require(!registry.Contains("reentrant.value"));
+    }
+
     void TestRegistryDirtyStateHandlesReentrantUnregistration()
     {
         Paramount::Setting<ReentrantComparableValue> value{
@@ -1738,6 +1759,7 @@ int main()
     TestMarkSavedSupportsCopyOnlyValues();
     TestRegistryDirtyStateEnumeration();
     TestRegistrySnapshotHandlesReentrantUnregistration();
+    TestRegistryTypedReadHandlesReentrantUnregistration();
     TestRegistryDirtyStateHandlesReentrantUnregistration();
     TestRegistryMarkSaved();
     TestNonComparableValueAssignments();
