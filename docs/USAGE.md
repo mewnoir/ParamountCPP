@@ -127,7 +127,7 @@ Validation is shared by typed and dynamic access because it belongs to the Setti
 
 Installing a validator also checks the Setting's current and default values. If either is rejected, the validator is not installed. `ClearValidator()` removes the rule. Reset uses the same validation path as Set, so a default value accepted during installation is normally valid for reset.
 
-The validator is called synchronously and should be deterministic for the same input. It should not modify the Setting it validates or rely on unsynchronized mutable state. The consumer remains responsible for any external state captured by the validator.
+The validator is called synchronously and should be deterministic for the same input. The active validator is copied before invocation, so replacing or clearing the stored validator cannot destroy the callable while it is running; such changes affect subsequent validations. A validator should not modify the Setting's value while validating it or rely on unsynchronized mutable state. The consumer remains responsible for any external state captured by the validator.
 
 A validation rejection is distinct from a missing identifier or runtime type mismatch. `Registry::Set` returns `false` for the latter cases, but propagates validation exceptions.
 
@@ -173,7 +173,7 @@ for (const auto& entry : snapshot.Entries)
 }
 ```
 
-Each snapshot entry contains a Setting identifier and its current value in `std::any`. Entries are returned in case-sensitive identifier order. The snapshot owns copies of the captured values and can outlive the Registry and its registrations.
+Each snapshot entry contains a Setting identifier and its current value in `std::any`. Entries are returned in case-sensitive identifier order. The snapshot owns copies of the captured values and can outlive the Registry and its registrations. Registry enumeration snapshots registration identities before invoking user-defined value copy operations. If a value copy unregisters or replaces its own registration, that entry is omitted from the resulting snapshot.
 
 A consumer can restore entries individually, including into another Registry with matching identifiers and value types:
 
