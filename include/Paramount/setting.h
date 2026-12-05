@@ -193,15 +193,16 @@ namespace Paramount
             if (!validator)
                 throw std::invalid_argument{ "A setting validator cannot be empty." };
 
-            ValidateValue(validator, m_DefaultValue);
-            ValidateValue(validator, m_Value);
+            auto candidate = std::make_shared<Validator>(std::move(validator));
+            ValidateValue(*candidate, m_DefaultValue);
+            ValidateValue(*candidate, m_Value);
 
-            m_Validator = std::move(validator);
+            m_Validator = std::move(candidate);
         }
 
         void ClearValidator() noexcept
         {
-            m_Validator = nullptr;
+            m_Validator.reset();
         }
 
         bool HasValidator() const noexcept
@@ -229,7 +230,7 @@ namespace Paramount
                 m_Value = value;
 
             for (const auto& callback : callbacks)
-                callback.second(previousValue, currentValue);
+                (*callback.second)(previousValue, currentValue);
 
             return true;
         }
@@ -248,7 +249,10 @@ namespace Paramount
                 m_NextCallbackId,
                 "Setting callback identifiers are exhausted."
             );
-            m_Callbacks.emplace_back(callbackId, std::move(callback));
+            m_Callbacks.emplace_back(
+                callbackId,
+                std::make_shared<ChangeCallback>(std::move(callback))
+            );
             return callbackId;
         }
 
@@ -279,7 +283,10 @@ namespace Paramount
                 m_NextCallbackId,
                 "Setting callback identifiers are exhausted."
             );
-            m_ApplyCallbacks.emplace_back(callbackId, std::move(callback));
+            m_ApplyCallbacks.emplace_back(
+                callbackId,
+                std::make_shared<ApplyCallback>(std::move(callback))
+            );
             return callbackId;
         }
 
@@ -307,7 +314,7 @@ namespace Paramount
             const auto callbacks = m_ApplyCallbacks;
 
             for (const auto& callback : callbacks)
-                callback.second(currentValue);
+                (*callback.second)(currentValue);
         }
 
         std::type_index GetType() const noexcept override
@@ -345,18 +352,18 @@ namespace Paramount
 
         void ValidateValue(const T& value) const
         {
-            const Validator validator = m_Validator;
+            const std::shared_ptr<Validator> validator = m_Validator;
             if (validator)
-                ValidateValue(validator, value);
+                ValidateValue(*validator, value);
         }
 
         T m_DefaultValue;
         T m_Value;
         std::unique_ptr<T> m_SavedValue;
         std::uint64_t m_NextCallbackId = 1;
-        std::vector<std::pair<std::uint64_t, ChangeCallback>> m_Callbacks;
-        std::vector<std::pair<std::uint64_t, ApplyCallback>> m_ApplyCallbacks;
-        Validator m_Validator;
+        std::vector<std::pair<std::uint64_t, std::shared_ptr<ChangeCallback>>> m_Callbacks;
+        std::vector<std::pair<std::uint64_t, std::shared_ptr<ApplyCallback>>> m_ApplyCallbacks;
+        std::shared_ptr<Validator> m_Validator;
     };
 
 
