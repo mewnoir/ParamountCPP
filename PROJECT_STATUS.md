@@ -281,6 +281,7 @@ These are agreed architectural directions, not finalized public API signatures.
 - GitHub Actions passed all six configurations: Windows x64, Linux, and macOS in both Debug and Release, including the installed-package consumer test.
 - The user confirmed Windows x64 Debug and Release configure/build succeeded, both CTest tests passed in each configuration, and the Debug install completed successfully.
 - The user confirmed the corrected Registry in-flight operation block at commit `4bd2be4` configured and built successfully in Windows x64 Debug and Release, with both existing CTest tests passing in each configuration.
+- A dedicated `ParamountCPPRegistryBulkTests` target now covers partial completion and exception propagation in `Registry::ApplyAll()`; this newly added test target is awaiting local validation.
 
 ## Initial API Implementation
 
