@@ -14,6 +14,16 @@ namespace ApplicationSettings
         "graphics.vsync",
         true
     };
+
+    Paramount::Setting<int>& GetAutosaveInterval()
+    {
+        static Paramount::Setting<int> setting{
+            "application.autosave_interval",
+            300
+        };
+
+        return setting;
+    }
 }
 
 class UserPreferences
@@ -37,6 +47,7 @@ int main()
 
     auto widthRegistration = registry.Register(ApplicationSettings::WindowWidth);
     auto vsyncRegistration = registry.Register(ApplicationSettings::VSync);
+    auto autosaveRegistration = registry.Register(ApplicationSettings::GetAutosaveInterval());
     auto profileRegistration = registry.Register(preferences.ProfileName);
     auto scaleRegistration = registry.Register(preferences.UiScale);
 
@@ -58,6 +69,7 @@ int main()
     );
 
     ApplicationSettings::WindowWidth.Set(1920);
+    ApplicationSettings::GetAutosaveInterval().Set(600);
     preferences.ProfileName.Set("Developer");
     preferences.UiScale.Set(125);
 
@@ -67,19 +79,22 @@ int main()
     if (registry.Get<std::string>("profile.name") != "Developer")
         return 2;
 
-    if (!registry.Set("graphics.vsync", std::any{ false }))
+    if (registry.Get<int>("application.autosave_interval") != 600)
         return 3;
+
+    if (!registry.Set("graphics.vsync", std::any{ false }))
+        return 4;
 
     registry.ApplyAll();
 
     if (appliedWidth != 1920 || appliedVSync)
-        return 4;
-
-    if (preferences.ProfileName.Get() != "Developer")
         return 5;
 
-    if (preferences.UiScale.Get() != 125)
+    if (preferences.ProfileName.Get() != "Developer")
         return 6;
+
+    if (preferences.UiScale.Get() != 125)
+        return 7;
 
     return 0;
 }
