@@ -921,6 +921,72 @@ namespace
         Require(callbackCount == 0);
     }
 
+    struct ThrowingComparableValue
+    {
+        explicit ThrowingComparableValue(int value)
+            : Value{ value }
+        {
+        }
+
+        ThrowingComparableValue(const ThrowingComparableValue& other)
+            : Value{ other.Value }
+        {
+            if (ThrowOnCopyConstruction)
+                throw std::runtime_error{ "Expected saved-value copy failure." };
+        }
+
+        ThrowingComparableValue& operator=(const ThrowingComparableValue& other)
+        {
+            Value = other.Value;
+
+            if (ThrowOnCopyAssignment)
+                throw std::runtime_error{ "Expected saved-value assignment failure." };
+
+            return *this;
+        }
+
+        ThrowingComparableValue(ThrowingComparableValue&&) noexcept = default;
+        ThrowingComparableValue& operator=(ThrowingComparableValue&&) = delete;
+
+        friend bool operator==(
+            const ThrowingComparableValue& left,
+            const ThrowingComparableValue& right
+        )
+        {
+            return left.Value == right.Value;
+        }
+
+        static inline bool ThrowOnCopyConstruction = false;
+        static inline bool ThrowOnCopyAssignment = false;
+        int Value = 0;
+    };
+
+    void TestMarkSavedPreservesBaselineWhenCopyFails()
+    {
+        ThrowingComparableValue defaultValue{ 10 };
+        Paramount::Setting<ThrowingComparableValue> setting{
+            "custom.throwing_saved",
+            defaultValue
+        };
+
+        ThrowingComparableValue candidate{ 20 };
+        Require(setting.Set(candidate));
+        Require(setting.IsDirty());
+
+        ThrowingComparableValue::ThrowOnCopyConstruction = true;
+        ThrowingComparableValue::ThrowOnCopyAssignment = true;
+
+        RequireThrows([&] { setting.MarkSaved(); });
+
+        ThrowingComparableValue::ThrowOnCopyConstruction = false;
+        ThrowingComparableValue::ThrowOnCopyAssignment = false;
+
+        Require(setting.IsDirty());
+
+        setting.MarkSaved();
+        Require(!setting.IsDirty());
+    }
+
     struct NonComparableValue
     {
         int Value = 0;
@@ -1503,6 +1569,7 @@ int main()
     TestValidatorInstallationAndExceptions();
     TestValidatorRejectsDefaultValue();
     TestSettingPreparesNotificationsBeforeMutation();
+    TestMarkSavedPreservesBaselineWhenCopyFails();
     TestCopyOnlyValueSupport();
     TestRegistrySnapshot();
     TestSnapshotRestorationFailures();
