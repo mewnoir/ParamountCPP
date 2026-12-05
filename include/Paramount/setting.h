@@ -1,0 +1,266 @@
+#pragma once
+
+#include <algorithm>
+#include <any>
+#include <concepts>
+#include <cstdint>
+#include <functional>
+#include <optional>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <typeindex>
+#include <utility>
+#include <vector>
+
+namespace Paramount
+{
+    namespace Detail
+    {
+        inline bool IsValidPath(std::string_view path)
+        {
+            if (path.empty())
+                return false;
+
+            bool hasCharacterInSegment = false;
+
+            for (const unsigned char character : path)
+            {
+                if (character == '.')
+                {
+                    if (!hasCharacterInSegment)
+                        return false;
+
+                    hasCharacterInSegment = false;
+                    continue;
+                }
+
+                const bool isLetter = (character >= 'a' && character <= 'z')
+                    || (character >= 'A' && character <= 'Z');
+                const bool isDigit = character >= '0' && character <= '9';
+
+                if (!isLetter && !isDigit && character != '_' && character != '-')
+                    return false;
+
+                hasCharacterInSegment = true;
+            }
+
+            return hasCharacterInSegment;
+        }
+
+        inline std::string GetAutomaticCategory(std::string_view identifier)
+        {
+            const std::size_t separator = identifier.rfind('.');
+            return separator == std::string_view::npos
+                ? std::string{}
+                : std::string{ identifier.substr(0, separator) };
+        }
+
+        template <typename T>
+        concept EqualityComparable = requires(const T& left, const T& right)
+        {
+            { left == right } -> std::convertible_to<bool>;
+        };
+    }
+
+    class SettingBase
+    {
+    public:
+        explicit SettingBase(
+            std::string identifier,
+            std::optional<std::string> category = std::nullopt
+        )
+            : m_Identifier{ std::move(identifier) },
+              m_ExplicitCategory{ std::move(category) },
+              m_AutomaticCategory{ Detail::GetAutomaticCategory(m_Identifier) }
+        {
+            if (!Detail::IsValidPath(m_Identifier))
+                throw std::invalid_argument{ "The setting identifier is invalid." };
+
+            if (m_ExplicitCategory && !Detail::IsValidPath(*m_ExplicitCategory))
+                throw std::invalid_argument{ "The explicit category path is invalid." };
+        }
+
+        virtual ~SettingBase() = default;
+
+        SettingBase(const SettingBase&) = delete;
+        SettingBase& operator=(const SettingBase&) = delete;
+        SettingBase(SettingBase&&) = delete;
+        SettingBase& operator=(SettingBase&&) = delete;
+
+        const std::string& GetIdentifier() const noexcept
+        {
+            return m_Identifier;
+        }
+
+        const std::string& GetCategoryPath() const noexcept
+        {
+            return m_ExplicitCategory ? *m_ExplicitCategory : m_AutomaticCategory;
+        }
+
+        virtual std::type_index GetType() const noexcept = 0;
+        virtual std::any GetValue() const = 0;
+        virtual bool SetValue(const std::any& value) = 0;
+        virtual void Apply() = 0;
+
+    private:
+        std::string m_Identifier;
+        std::optional<std::string> m_ExplicitCategory;
+        std::string m_AutomaticCategory;
+    };
+
+    template <typename T>
+    class Setting final : public SettingBase
+    {
+        static_assert(std::is_copy_constructible_v<T>, "Setting values must be copy constructible.");
+        static_assert(std::is_copy_assignable_v<T>, "Setting values must be copy assignable.");
+
+    public:
+        using ValueType = T;
+        using ChangeCallback = std::function<void(const T&, const T&)>;
+        using ApplyCallback = std::function<void(const T&)>;
+
+        Setting(std::string identifier, T defaultValue)
+            : SettingBase{ std::move(identifier) },
+              m_DefaultValue{ std::move(defaultValue) },
+              m_Value{ m_DefaultValue }
+        {
+        }
+
+        Setting(std::string identifier, T defaultValue, std::string categoryPath)
+            : SettingBase{ std::move(identifier), std::move(categoryPath) },
+              m_DefaultValue{ std::move(defaultValue) },
+              m_Value{ m_DefaultValue }
+        {
+        }
+
+        const T& Get() const noexcept
+        {
+            return m_Value;
+        }
+
+        const T& GetDefault() const noexcept
+        {
+            return m_DefaultValue;
+        }
+
+        bool Set(T value)
+        {
+            if constexpr (Detail::EqualityComparable<T>)
+            {
+                if (m_Value == value)
+                    return false;
+            }
+
+            T previousValue = m_Value;
+            m_Value = std::move(value);
+            const T currentValue = m_Value;
+            const auto callbacks = m_Callbacks;
+
+            for (const auto& callback : callbacks)
+                callback(previousValue, currentValue);
+
+            return true;
+        }
+
+        bool Reset()
+        {
+            return Set(m_DefaultValue);
+        }
+
+        std::uint64_t AddOnChanged(ChangeCallback callback)
+        {
+            if (!callback)
+                throw std::invalid_argument{ "A change callback cannot be empty." };
+
+            const std::uint64_t callbackId = m_NextCallbackId++;
+            m_Callbacks.emplace_back(callbackId, std::move(callback));
+            return callbackId;
+        }
+
+        bool RemoveOnChanged(std::uint64_t callbackId)
+        {
+            const auto iterator = std::find_if(
+                m_Callbacks.begin(),
+                m_Callbacks.end(),
+                [callbackId](const auto& entry)
+                {
+                    return entry.first == callbackId;
+                }
+            );
+
+            if (iterator == m_Callbacks.end())
+                return false;
+
+            m_Callbacks.erase(iterator);
+            return true;
+        }
+
+        std::uint64_t AddOnApply(ApplyCallback callback)
+        {
+            if (!callback)
+                throw std::invalid_argument{ "An apply callback cannot be empty." };
+
+            const std::uint64_t callbackId = m_NextCallbackId++;
+            m_ApplyCallbacks.emplace_back(callbackId, std::move(callback));
+            return callbackId;
+        }
+
+        bool RemoveOnApply(std::uint64_t callbackId)
+        {
+            const auto iterator = std::find_if(
+                m_ApplyCallbacks.begin(),
+                m_ApplyCallbacks.end(),
+                [callbackId](const auto& entry)
+                {
+                    return entry.first == callbackId;
+                }
+            );
+
+            if (iterator == m_ApplyCallbacks.end())
+                return false;
+
+            m_ApplyCallbacks.erase(iterator);
+            return true;
+        }
+
+        void Apply() override
+        {
+            const T currentValue = m_Value;
+            const auto callbacks = m_ApplyCallbacks;
+
+            for (const auto& callback : callbacks)
+                callback(currentValue);
+        }
+
+        std::type_index GetType() const noexcept override
+        {
+            return typeid(T);
+        }
+
+        std::any GetValue() const override
+        {
+            return m_Value;
+        }
+
+        bool SetValue(const std::any& value) override
+        {
+            const T* typedValue = std::any_cast<T>(&value);
+            if (!typedValue)
+                return false;
+
+            Set(*typedValue);
+            return true;
+        }
+
+    private:
+        T m_DefaultValue;
+        T m_Value;
+        std::uint64_t m_NextCallbackId = 1;
+        std::vector<std::pair<std::uint64_t, ChangeCallback>> m_Callbacks;
+        std::vector<std::pair<std::uint64_t, ApplyCallback>> m_ApplyCallbacks;
+    };
+
+
+}
