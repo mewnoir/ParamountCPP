@@ -419,7 +419,7 @@ The following questions remain unresolved and should be addressed before substan
 14. **Registration failure model:** How are duplicate registrations and other registration failures represented in the public API?
 15. **Static initialization:** How will static declarations avoid fragile cross-translation-unit initialization and destruction ordering?
 
-## 14. Recommended Design Review Sequence
+## 15. Recommended Design Review Sequence
 
 To keep the API focused, review the architecture in this order:
 
