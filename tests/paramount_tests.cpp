@@ -545,6 +545,36 @@ namespace
         Require(!registry.Apply("graphics.missing"));
     }
 
+    void TestRegistryOperationsFinishAfterReentrantUnregistration()
+    {
+        Paramount::Setting<int> changedValue{ "registry.changed", 1 };
+        Paramount::Setting<int> appliedValue{ "registry.applied", 2 };
+        Paramount::Registry registry;
+
+        auto changedRegistration = registry.Register(changedValue);
+        auto appliedRegistration = registry.Register(appliedValue);
+
+        changedValue.AddOnChanged(
+            [&](const int&, const int&)
+            {
+                changedRegistration.Reset();
+            }
+        );
+        appliedValue.AddOnApply(
+            [&](const int&)
+            {
+                appliedRegistration.Reset();
+            }
+        );
+
+        Require(registry.Set("registry.changed", std::any{ 10 }));
+        Require(changedValue.Get() == 10);
+        Require(!registry.Contains("registry.changed"));
+
+        Require(registry.Apply("registry.applied"));
+        Require(!registry.Contains("registry.applied"));
+    }
+
     void TestBulkApplicationOrder()
     {
         Paramount::Setting<int> alpha{ "settings.alpha", 1 };
@@ -1847,6 +1877,7 @@ int main()
     TestCategoryEnumeration();
     TestCategoryMetadataIsRegistryScoped();
     TestExplicitApplication();
+    TestRegistryOperationsFinishAfterReentrantUnregistration();
     TestBulkApplicationOrder();
     TestBulkApplicationAfterUnregistration();
     TestBulkApplicationStopsAfterException();
