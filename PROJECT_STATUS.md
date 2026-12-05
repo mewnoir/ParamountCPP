@@ -36,7 +36,7 @@ Repository: https://github.com/mewnoir/ParamountCPP
 - The library is designed to be cross-platform and consumable through CMake.
 - Active development branch: `setup/library-foundation`.
 - Initial foundation commit: `0e28535da3c5e651add4fd45f1608eb0ed52b1cc`.
-- The local repository has not yet been confirmed synchronized with the active development branch.
+- The local repository was confirmed synchronized at commit `deafebd053296310f4ba89dba4c5221c0a5f1340` before the architecture documents were added. It must pull the latest documentation commit before further local work.
 - Primary Windows Debug build directory: `out/build/x64-debug`.
 - Matching install prefix: `out/install/x64-debug`.
 - Avoid additional build/install trees unless a distinct validation requires them.
@@ -135,42 +135,63 @@ Do not assume that a change callback should also apply or persist a value. Those
 - Added an initial README.
 - Adapted the Skaff3D ignore rules to the files and tools applicable to this repository.
 
-### Current Foundation Commit
+### Project Documentation
 
-- Branch: `setup/library-foundation`.
-- Commit: `0e28535da3c5e651add4fd45f1608eb0ed52b1cc`.
-- Commit message: `Set up the initial cross-platform library structure`.
+- Added `PROJECT_STATUS.md` to preserve project state, working agreements, validation results, and next steps.
+- Added `docs/ARCHITECTURE.md` as an initial architecture proposal covering responsibilities, access models, lifecycle, callbacks, persistence boundaries, and unresolved design decisions.
+- The architecture document is a proposal for review, not an approved API specification.
+
+### Current Foundation Commits
+
+- Initial foundation: `0e28535da3c5e651add4fd45f1608eb0ed52b1cc` (`Set up the initial cross-platform library structure`).
+- Project status: `deafebd053296310f4ba89dba4c5221c0a5f1340` (`Add persistent project status and working agreements`).
+- Architecture proposal: `72ed14793020465e706f07028615e3be6f615c8e` (`Document initial settings architecture`).
 
 ## Validation Status
 
-- The repository structure and CMake files have been inspected through GitHub.
-- The configure and build preset definitions have been inspected.
-- No local configure, build, install, or external-consumer validation has been confirmed yet.
-- Do not report the project as locally built or validated until the user supplies the corresponding command output.
+- Repository structure, CMake files, package configuration, and preset definitions have been inspected.
+- Windows x64 Debug configure completed successfully with `cmake --preset x64-debug`.
+- The library built successfully with `cmake --build --preset x64-debug`.
+- Installation completed successfully with `cmake --install out/build/x64-debug`.
+- An independent Ninja-based consumer successfully ran `find_package(ParamountCPP CONFIG REQUIRED)`, linked `Paramount::ParamountCPP`, included `<Paramount/paramount.h>`, and built its executable.
+- The user confirmed the repository working tree was clean after these validations.
+- Linux and macOS builds, Release configuration, automated tests, and relocation/install-consumer tests have not yet been performed.
 
 ## Current Phase and Immediate Next Steps
 
-Current phase: initial library foundation and project setup.
+Current phase: architecture review and public API design.
 
-1. Synchronize the local repository with `setup/library-foundation` and verify the branch and working tree.
-2. Review this project status document and adjust its working agreements or roadmap with the user.
-3. Configure and build the library using the commands documented above.
-4. Install the library and verify the resulting package layout.
-5. Create a small external CMake consumer to validate `find_package(ParamountCPP CONFIG REQUIRED)` and `Paramount::ParamountCPP`.
-6. Design the public settings API before implementing substantial functionality.
-7. Add focused automated tests alongside the API implementation.
-8. Keep documentation and examples aligned with the actual public API and supported behavior.
+Completed foundation validation on the user's Windows x64 Debug environment:
+1. Configure with `cmake --preset x64-debug`.
+2. Build with `cmake --build --preset x64-debug`.
+3. Install with `cmake --install out/build/x64-debug`.
+4. Build an independent CMake consumer using `find_package(ParamountCPP CONFIG REQUIRED)` and `Paramount::ParamountCPP`.
+5. Confirm the local working tree was clean after validation.
 
-Do not begin the full settings implementation before the public API responsibilities and lifecycle contracts have been discussed.
+Immediate next steps:
+1. Pull the latest `setup/library-foundation` commit containing `docs/ARCHITECTURE.md` and the updated project status.
+2. Review the architecture proposal with the user and resolve its open decisions incrementally.
+3. Start with concrete usage scenarios, then decide registry scope, ownership, declaration model, and setting lifetime.
+4. Define the dynamic type/value representation and initial supported types.
+5. Specify modification, validation, callback, application, and persistence contracts.
+6. Decide bulk-operation, error-handling, change-tracking, and thread-safety policies.
+7. Derive the public API and header layout from the approved design.
+8. Add focused automated tests before expanding implementation.
+9. Revalidate installation and external consumption when public API or packaging changes.
+
+Remaining work includes Release validation, Linux/macOS validation, automated tests, install relocation checks, final API design, implementation, examples, and release/license preparation.
+
+Do not begin substantial settings implementation before the central ownership, access, and lifecycle decisions have been reviewed and approved.
 
 ## Continuity Instructions
 
 At the start of a future ParamountCPP session:
 
-1. Read this file from the active development branch.
+1. Read this file and `docs/ARCHITECTURE.md` from the active development branch.
 2. Check the latest commit, current branch, and working-tree state before proposing repository changes.
 3. Confirm the current phase, immediate task, and validation status from this file.
 4. Review the relevant source and CMake files rather than relying on assumptions from another project.
-5. Do not repeat completed work or validations unless new changes make them necessary.
-6. Keep the project architecture and API decisions consistent with the principles documented here.
-7. Update this file whenever meaningful progress or a plan change needs to be preserved.
+5. Treat `docs/ARCHITECTURE.md` as a proposal until the user approves the relevant decisions.
+6. Do not repeat completed work or validations unless new changes make them necessary.
+7. Keep the project architecture and API decisions consistent with the principles documented here.
+8. Update this file whenever meaningful progress, validation status, or the plan changes.
