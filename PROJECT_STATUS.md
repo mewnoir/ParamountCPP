@@ -127,7 +127,9 @@ The agreed direction is a per-Setting hybrid model:
 - Automatic grouping means changing an identifier may change the derived category path. Explicit grouping avoids that coupling.
 - Categories may optionally expose a display name, description, and ordering value. Automatically derived categories require no separate declaration or metadata.
 
-Category metadata is descriptive and does not alter category identity, Setting identifiers, or Setting values. Remaining design work concerns malformed-identifier validation, explicit path syntax, metadata API and Registry scope, ordering semantics, enumeration, and empty categories.
+Category metadata is descriptive and does not alter category identity, Setting identifiers, or Setting values. Category definitions and presentation metadata belong to each Registry rather than to Settings, allowing the same Setting to be presented differently by independent Registries.
+
+Remaining design work concerns malformed-identifier validation, explicit path syntax, ordering semantics, enumeration, and empty categories.
 
 ### Callbacks
 
@@ -162,6 +164,7 @@ These are agreed architectural directions, not finalized public API signatures.
 - Added cross-platform Ninja configure presets and matching build presets for Windows, Linux, and macOS.
 - Added an initial README.
 - Adapted the Skaff3D ignore rules to the files and tools applicable to this repository.
+- Confirmed that the root `/out/` build-output directory is already excluded by `.gitignore`.
 
 ### Project Documentation
 
@@ -171,6 +174,7 @@ These are agreed architectural directions, not finalized public API signatures.
 - Agreed on per-Setting hybrid category assignment: categories may be derived automatically from identifiers or assigned explicitly, and both modes may coexist within one Registry. The Setting identifier remains independent of its organizational category path.
 - Agreed on the period (`.`) as the delimiter for automatic category hierarchy. Identifier segments before the final segment form the category path; an identifier without a period remains at the Registry root unless explicitly grouped.
 - Agreed that categories may optionally expose a display name, description, and ordering value. Automatically derived categories require no separate declaration or metadata; category metadata remains descriptive.
+- Agreed that category definitions and presentation metadata are Registry-scoped rather than Setting-owned. The same Setting may therefore have different category presentation in different Registries.
 - The architecture document records agreed architectural decisions separately from unresolved design questions. It is not a finalized public API specification.
 
 ### Current Foundation Commits
@@ -193,7 +197,7 @@ These are agreed architectural directions, not finalized public API signatures.
 
 ## Current Phase and Immediate Next Steps
 
-Current phase: architecture review and public API design. The ownership, registration, Registry lifetime, and category-assignment strategy have been reviewed and documented. The automatic hierarchy delimiter is defined as the period (`.`). The remaining category work is to define malformed-identifier validation, explicit path syntax, metadata API and Registry scope, ordering semantics, and enumeration behavior.
+Current phase: architecture review and public API design. The ownership, registration, Registry lifetime, and category-assignment strategy have been reviewed and documented. The automatic hierarchy delimiter is defined as the period (`.`). The remaining category work is to define malformed-identifier validation, explicit path syntax, ordering semantics, and enumeration behavior.
 
 Completed foundation validation on the user's Windows x64 Debug environment:
 1. Configure with `cmake --preset x64-debug`.
@@ -204,7 +208,7 @@ Completed foundation validation on the user's Windows x64 Debug environment:
 
 Immediate next steps:
 1. Pull the latest `setup/library-foundation` commit containing the reviewed architecture and project status updates.
-2. Define malformed-identifier validation, explicit category path syntax, metadata API and Registry scope, ordering semantics, and enumeration behavior.
+2. Define malformed-identifier validation, explicit category path syntax, ordering semantics, and enumeration behavior.
 3. Refine concrete usage scenarios for static declarations, instance-owned settings, and dynamic access.
 4. Decide the declaration API and static initialization strategy.
 5. Define the dynamic type/value representation and initial supported types.
