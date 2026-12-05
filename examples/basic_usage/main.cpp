@@ -1,6 +1,7 @@
 #include <Paramount/paramount.h>
 
 #include <any>
+#include <optional>
 #include <string>
 
 namespace ApplicationSettings
@@ -45,6 +46,16 @@ int main()
     UserPreferences preferences;
     Paramount::Registry registry;
 
+    ApplicationSettings::WindowWidth.SetValidator(
+        [](const int& width) -> std::optional<std::string>
+        {
+            if (width < 640 || width > 7680)
+                return "Window width must be between 640 and 7680.";
+
+            return std::nullopt;
+        }
+    );
+
     auto widthRegistration = registry.Register(ApplicationSettings::WindowWidth);
     auto vsyncRegistration = registry.Register(ApplicationSettings::VSync);
     auto autosaveRegistration = registry.Register(ApplicationSettings::GetAutosaveInterval());
@@ -85,16 +96,29 @@ int main()
     if (!registry.Set("graphics.vsync", std::any{ false }))
         return 4;
 
+    bool invalidWidthRejected = false;
+    try
+    {
+        registry.Set("window.width", std::any{ 320 });
+    }
+    catch (const std::invalid_argument&)
+    {
+        invalidWidthRejected = true;
+    }
+
+    if (!invalidWidthRejected || ApplicationSettings::WindowWidth.Get() != 1920)
+        return 5;
+
     registry.ApplyAll();
 
     if (appliedWidth != 1920 || appliedVSync)
-        return 5;
-
-    if (preferences.ProfileName.Get() != "Developer")
         return 6;
 
-    if (preferences.UiScale.Get() != 125)
+    if (preferences.ProfileName.Get() != "Developer")
         return 7;
+
+    if (preferences.UiScale.Get() != 125)
+        return 8;
 
     return 0;
 }
