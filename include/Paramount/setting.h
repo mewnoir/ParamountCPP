@@ -123,14 +123,14 @@ namespace Paramount
 
         Setting(std::string identifier, T defaultValue)
             : SettingBase{ std::move(identifier) },
-              m_DefaultValue{ defaultValue },
+              m_DefaultValue{ std::move_if_noexcept(defaultValue) },
               m_Value{ m_DefaultValue }
         {
         }
 
         Setting(std::string identifier, T defaultValue, std::string categoryPath)
             : SettingBase{ std::move(identifier), std::move(categoryPath) },
-              m_DefaultValue{ defaultValue },
+              m_DefaultValue{ std::move_if_noexcept(defaultValue) },
               m_Value{ m_DefaultValue }
         {
         }
@@ -154,7 +154,10 @@ namespace Paramount
             }
 
             T previousValue = m_Value;
-            m_Value = value;
+            if constexpr (std::is_nothrow_move_assignable_v<T>)
+                m_Value = std::move(value);
+            else
+                m_Value = value;
             const T currentValue = m_Value;
             const auto callbacks = m_Callbacks;
 
