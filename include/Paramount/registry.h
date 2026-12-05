@@ -251,15 +251,34 @@ namespace Paramount
 
         RegistrySnapshot GetSnapshot() const
         {
-            RegistrySnapshot snapshot;
-            snapshot.Entries.reserve(m_State->Settings.size());
+            const auto registrations = CaptureRegistrations();
 
-            for (const auto& [identifier, entry] : m_State->Settings)
+            RegistrySnapshot snapshot;
+            snapshot.Entries.reserve(registrations.size());
+
+            for (const auto& [identifier, registrationId] : registrations)
             {
+                const auto iterator = m_State->Settings.find(identifier);
+                if (iterator == m_State->Settings.end()
+                    || iterator->second.RegistrationId != registrationId)
+                {
+                    continue;
+                }
+
+                const SettingBase* setting = iterator->second.Setting;
+                std::any value = setting->GetValue();
+
+                const auto current = m_State->Settings.find(identifier);
+                if (current == m_State->Settings.end()
+                    || current->second.RegistrationId != registrationId)
+                {
+                    continue;
+                }
+
                 snapshot.Entries.push_back(
                     SettingSnapshotEntry{
                         identifier,
-                        entry.Setting->GetValue()
+                        std::move(value)
                     }
                 );
             }
@@ -351,15 +370,34 @@ namespace Paramount
 
         std::vector<SettingDirtyState> GetDirtyStates() const
         {
-            std::vector<SettingDirtyState> states;
-            states.reserve(m_State->Settings.size());
+            const auto registrations = CaptureRegistrations();
 
-            for (const auto& [identifier, entry] : m_State->Settings)
+            std::vector<SettingDirtyState> states;
+            states.reserve(registrations.size());
+
+            for (const auto& [identifier, registrationId] : registrations)
             {
+                const auto iterator = m_State->Settings.find(identifier);
+                if (iterator == m_State->Settings.end()
+                    || iterator->second.RegistrationId != registrationId)
+                {
+                    continue;
+                }
+
+                const SettingBase* setting = iterator->second.Setting;
+                const std::optional<bool> isDirty = setting->GetDirtyState();
+
+                const auto current = m_State->Settings.find(identifier);
+                if (current == m_State->Settings.end()
+                    || current->second.RegistrationId != registrationId)
+                {
+                    continue;
+                }
+
                 states.push_back(
                     SettingDirtyState{
                         identifier,
-                        entry.Setting->GetDirtyState()
+                        isDirty
                     }
                 );
             }
@@ -537,6 +575,17 @@ namespace Paramount
         }
 
     private:
+        std::vector<std::pair<std::string, std::uint64_t>> CaptureRegistrations() const
+        {
+            std::vector<std::pair<std::string, std::uint64_t>> registrations;
+            registrations.reserve(m_State->Settings.size());
+
+            for (const auto& [identifier, entry] : m_State->Settings)
+                registrations.emplace_back(identifier, entry.RegistrationId);
+
+            return registrations;
+        }
+
         std::shared_ptr<Detail::RegistryState> m_State;
     };
 }
