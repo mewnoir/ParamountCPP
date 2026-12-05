@@ -36,7 +36,7 @@ Repository: https://github.com/mewnoir/ParamountCPP
 - The library is designed to be cross-platform and consumable through CMake.
 - Active development branch: `setup/library-foundation`.
 - Initial foundation commit: `0e28535da3c5e651add4fd45f1608eb0ed52b1cc`.
-- The local repository was confirmed synchronized at commit `deafebd053296310f4ba89dba4c5221c0a5f1340` before the architecture documents were added. It must pull the latest documentation commit before further local work.
+- The local repository was last confirmed synchronized before the initial API implementation. The user should synchronize only when the implementation delivery is ready for local validation.
 - Primary Windows Debug build directory: `out/build/x64-debug`.
 - Matching install prefix: `out/install/x64-debug`.
 - Avoid additional build/install trees unless a distinct validation requires them.
@@ -233,7 +233,7 @@ Immediate next steps:
 
 Remaining work includes local Debug/Release validation, Linux/macOS validation, expanded lifecycle and callback tests, install relocation checks, persistence adapter examples, API refinement, and release/license preparation.
 
-Do not begin substantial settings implementation before the central ownership, access, and lifecycle decisions have been reviewed and approved.
+Do not expand the public API speculatively. Prefer concrete consumer scenarios, focused tests, and compatibility review for subsequent changes.
 
 ## Continuity Instructions
 
