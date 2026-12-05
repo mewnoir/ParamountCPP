@@ -55,6 +55,21 @@ if(BUILD_TESTING)
         COMMAND ParamountCPPTests
     )
 
+    add_executable(ParamountCPPRegistryBulkTests
+        tests/registry_bulk_apply_tests.cpp
+    )
+
+    target_link_libraries(
+        ParamountCPPRegistryBulkTests
+        PRIVATE
+            Paramount::ParamountCPP
+    )
+
+    add_test(
+        NAME ParamountCPPRegistryBulkTests
+        COMMAND ParamountCPPRegistryBulkTests
+    )
+
     add_test(
         NAME ParamountCPPInstallConsumer
         COMMAND
