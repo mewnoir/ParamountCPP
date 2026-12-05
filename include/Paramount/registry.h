@@ -38,7 +38,8 @@ namespace Paramount
         Success,
         MissingSetting,
         TypeMismatch,
-        DuplicateIdentifier
+        DuplicateIdentifier,
+        RegistrationChanged
     };
 
     struct SnapshotRestoreResult
@@ -261,9 +262,18 @@ namespace Paramount
 
         SnapshotRestoreResult RestoreSnapshot(const RegistrySnapshot& snapshot)
         {
-            std::set<std::string, std::less<>> identifiers;
+            struct RestoreTarget
+            {
+                const SettingSnapshotEntry* Entry = nullptr;
+                std::uint64_t RegistrationId = 0;
+            };
 
-            for (const SettingSnapshotEntry& entry : snapshot.Entries)
+            const std::vector<SettingSnapshotEntry> entries = snapshot.Entries;
+            std::set<std::string, std::less<>> identifiers;
+            std::vector<RestoreTarget> targets;
+            targets.reserve(entries.size());
+
+            for (const SettingSnapshotEntry& entry : entries)
             {
                 if (!identifiers.insert(entry.Identifier).second)
                 {
@@ -274,8 +284,8 @@ namespace Paramount
                     };
                 }
 
-                const SettingBase* setting = Find(entry.Identifier);
-                if (!setting)
+                const auto iterator = m_State->Settings.find(entry.Identifier);
+                if (iterator == m_State->Settings.end())
                 {
                     return SnapshotRestoreResult{
                         SnapshotRestoreStatus::MissingSetting,
@@ -284,6 +294,7 @@ namespace Paramount
                     };
                 }
 
+                const SettingBase* setting = iterator->second.Setting;
                 if (setting->GetType() != std::type_index{ entry.Value.type() })
                 {
                     return SnapshotRestoreResult{
@@ -292,14 +303,33 @@ namespace Paramount
                         entry.Identifier
                     };
                 }
+
+                targets.push_back(
+                    RestoreTarget{
+                        &entry,
+                        iterator->second.RegistrationId
+                    }
+                );
             }
 
             SnapshotRestoreResult result;
 
-            for (const SettingSnapshotEntry& entry : snapshot.Entries)
+            for (const RestoreTarget& target : targets)
             {
-                SettingBase* setting = Find(entry.Identifier);
-                setting->SetValue(entry.Value);
+                const std::string& identifier = target.Entry->Identifier;
+                const auto iterator = m_State->Settings.find(identifier);
+
+                if (iterator == m_State->Settings.end()
+                    || iterator->second.RegistrationId != target.RegistrationId)
+                {
+                    return SnapshotRestoreResult{
+                        SnapshotRestoreStatus::RegistrationChanged,
+                        result.RestoredCount,
+                        identifier
+                    };
+                }
+
+                iterator->second.Setting->SetValue(target.Entry->Value);
                 ++result.RestoredCount;
             }
 
