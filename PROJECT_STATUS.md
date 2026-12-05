@@ -122,9 +122,11 @@ The agreed direction is a per-Setting hybrid model:
 - A Setting may instead receive an explicit category path independent of its identifier.
 - Both modes may coexist in the same Registry.
 - The Setting identifier remains its lookup identity; category paths are organizational information.
+- Automatic grouping uses the period (`.`) as its hierarchy delimiter. All identifier segments before the final segment form the category path; the final segment identifies the Setting within that path.
+- An identifier without a period derives no category path and remains at the Registry root unless explicitly grouped.
 - Automatic grouping means changing an identifier may change the derived category path. Explicit grouping avoids that coupling.
 
-The remaining category design work concerns hierarchy parsing and delimiters, explicit path syntax, category metadata, enumeration, and empty categories.
+The remaining category design work concerns malformed-identifier validation, explicit path syntax, category metadata, enumeration, and empty categories.
 
 ### Callbacks
 
@@ -166,6 +168,7 @@ These are agreed architectural directions, not finalized public API signatures.
 - Added `docs/ARCHITECTURE.md` as the architecture proposal covering responsibilities, access models, lifecycle, callbacks, persistence boundaries, and unresolved design decisions.
 - Reviewed and documented the hybrid declaration direction, external Setting ownership, non-owning Registry associations, RAII Registration, multiple Registries, explicit Setting lifetime contract, shared Registry control state, and automatic invalidation on Registry destruction.
 - Agreed on per-Setting hybrid category assignment: categories may be derived automatically from identifiers or assigned explicitly, and both modes may coexist within one Registry. The Setting identifier remains independent of its organizational category path.
+- Agreed on the period (`.`) as the delimiter for automatic category hierarchy. Identifier segments before the final segment form the category path; an identifier without a period remains at the Registry root unless explicitly grouped.
 - The architecture document records agreed architectural decisions separately from unresolved design questions. It is not a finalized public API specification.
 
 ### Current Foundation Commits
@@ -188,7 +191,7 @@ These are agreed architectural directions, not finalized public API signatures.
 
 ## Current Phase and Immediate Next Steps
 
-Current phase: architecture review and public API design. The ownership, registration, Registry lifetime, and category-assignment strategy have been reviewed and documented. The remaining category work is to define hierarchy syntax, metadata, and enumeration behavior.
+Current phase: architecture review and public API design. The ownership, registration, Registry lifetime, and category-assignment strategy have been reviewed and documented. The automatic hierarchy delimiter is defined as the period (`.`). The remaining category work is to define malformed-identifier validation, explicit path syntax, metadata, and enumeration behavior.
 
 Completed foundation validation on the user's Windows x64 Debug environment:
 1. Configure with `cmake --preset x64-debug`.
@@ -199,7 +202,7 @@ Completed foundation validation on the user's Windows x64 Debug environment:
 
 Immediate next steps:
 1. Pull the latest `setup/library-foundation` commit containing the reviewed architecture and project status updates.
-2. Define category hierarchy parsing, explicit path syntax, metadata, and enumeration behavior.
+2. Define malformed-identifier validation, explicit category path syntax, metadata, and enumeration behavior.
 3. Refine concrete usage scenarios for static declarations, instance-owned settings, and dynamic access.
 4. Decide the declaration API and static initialization strategy.
 5. Define the dynamic type/value representation and initial supported types.
