@@ -231,8 +231,14 @@ namespace Paramount
         template <typename T>
         std::optional<T> Get(std::string_view identifier) const
         {
-            const SettingBase* setting = Find(identifier);
-            if (!setting || setting->GetType() != typeid(T))
+            const auto iterator = m_State->Settings.find(identifier);
+            if (iterator == m_State->Settings.end())
+                return std::nullopt;
+
+            const std::uint64_t registrationId = iterator->second.RegistrationId;
+            const SettingBase* setting = iterator->second.Setting;
+
+            if (setting->GetType() != typeid(T))
                 return std::nullopt;
 
             const std::any value = setting->GetValue();
@@ -240,7 +246,16 @@ namespace Paramount
             if (!typedValue)
                 return std::nullopt;
 
-            return *typedValue;
+            std::optional<T> result{ std::in_place, *typedValue };
+
+            const auto current = m_State->Settings.find(identifier);
+            if (current == m_State->Settings.end()
+                || current->second.RegistrationId != registrationId)
+            {
+                return std::nullopt;
+            }
+
+            return result;
         }
 
         bool Set(std::string_view identifier, const std::any& value)
