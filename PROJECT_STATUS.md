@@ -196,8 +196,8 @@ These are agreed architectural directions, not finalized public API signatures.
 - The user confirmed installation completed successfully to `out/install/x64-debug`.
 - GitHub Actions passed Windows x64 Debug, Linux Debug, and macOS Debug for the expanded behavioral and installed-consumer test suite.
 - A follow-up regression test now checks that copy-only value types satisfy the documented copy-constructible/copy-assignable contract through direct mutation, reset, dynamic mutation, and typed Registry reads.
-- CI validation of the copy-only regression test is in progress; the user has not yet pulled this follow-up change.
-- Release configurations have not yet been validated.
+- GitHub Actions passed all six configurations: Windows x64, Linux, and macOS in both Debug and Release, including the installed-package consumer test.
+- The user has not yet pulled or locally validated the copy-only follow-up change.
 
 ## Initial API Implementation
 
