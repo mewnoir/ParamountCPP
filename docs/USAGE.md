@@ -265,7 +265,9 @@ if (!result.Succeeded())
 
 The preflight checks all identifiers, exact value types, and duplicate identifiers before changing any Setting. A preflight failure therefore leaves the Registry unchanged. Successful restoration follows the snapshot entry order and reports the number of restored entries.
 
-The mutation phase is not transactional. Validator or callback exceptions propagate; earlier entries remain restored, and the Setting whose callback throws may already have been mutated. No rollback is attempted because callbacks may have irreversible external effects. Consumers that require all-or-nothing restoration must provide their own staging and validation strategy.
+The mutation phase is not transactional. Validator or callback exceptions propagate; earlier entries remain restored, and the Setting whose callback throws may already have been mutated. No rollback is attempted because callbacks may have irreversible external effects.
+
+The snapshot is copied before restoration begins. Each target's registration identity is also checked immediately before mutation. If a change callback unregisters or replaces a Setting that has not yet been restored, the operation stops with `SnapshotRestoreStatus::RegistrationChanged`. The result reports the affected identifier and the number of entries already restored; the replacement registration is not modified.
 
 ## Persistence Boundary
 
