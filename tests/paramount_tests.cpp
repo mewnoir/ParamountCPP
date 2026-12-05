@@ -2,6 +2,7 @@
 
 #include <any>
 #include <cstdint>
+#include <limits>
 #include <stdexcept>
 #include <string>
 #include <type_traits>
@@ -386,6 +387,36 @@ namespace
         movedRegistration = std::move(emptyRegistration);
         Require(!movedRegistration.IsActive());
         Require(!registry.Contains("registration.second"));
+    }
+
+    void TestMonotonicIdentifierExhaustion()
+    {
+        Paramount::Detail::RegistryState state;
+        state.NextRegistrationId = std::numeric_limits<std::uint64_t>::max();
+
+        Require(state.AllocateRegistrationId() == std::numeric_limits<std::uint64_t>::max());
+        Require(state.NextRegistrationId == 0);
+        RequireThrows([&] { state.AllocateRegistrationId(); });
+        Require(state.NextRegistrationId == 0);
+
+        std::uint64_t nextCallbackId = std::numeric_limits<std::uint64_t>::max();
+        Require(
+            Paramount::Detail::AllocateMonotonicId(
+                nextCallbackId,
+                "Callback identifiers are exhausted."
+            ) == std::numeric_limits<std::uint64_t>::max()
+        );
+        Require(nextCallbackId == 0);
+        RequireThrows(
+            [&]
+            {
+                Paramount::Detail::AllocateMonotonicId(
+                    nextCallbackId,
+                    "Callback identifiers are exhausted."
+                );
+            }
+        );
+        Require(nextCallbackId == 0);
     }
 
     void TestDuplicateRegistration()
@@ -1556,6 +1587,7 @@ int main()
     TestEmptyCallbacksAreRejected();
     TestRegistrationLifetime();
     TestRegistrationMoveSemantics();
+    TestMonotonicIdentifierExhaustion();
     TestDuplicateRegistration();
     TestCategoryEnumeration();
     TestCategoryMetadataIsRegistryScoped();
