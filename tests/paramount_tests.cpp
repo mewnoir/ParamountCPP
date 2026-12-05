@@ -198,16 +198,26 @@ namespace
     {
         Paramount::Setting<int> first{ "a.first", 1 };
         Paramount::Setting<int> second{ "b.second", 2 };
+        Paramount::Setting<int> replacement{ "b.second", 3 };
         Paramount::Registry registry;
 
         auto secondRegistration = registry.Register(second);
         auto firstRegistration = registry.Register(first);
+        Paramount::Registration replacementRegistration;
 
         int secondApplyCount = 0;
+        int replacementApplyCount = 0;
+
         second.AddOnApply(
             [&](const int&)
             {
                 ++secondApplyCount;
+            }
+        );
+        replacement.AddOnApply(
+            [&](const int&)
+            {
+                ++replacementApplyCount;
             }
         );
 
@@ -215,12 +225,14 @@ namespace
             [&](const int&)
             {
                 secondRegistration.Reset();
+                replacementRegistration = registry.Register(replacement);
             }
         );
 
         registry.ApplyAll();
         Require(secondApplyCount == 0);
-        Require(!registry.Contains("b.second"));
+        Require(replacementApplyCount == 0);
+        Require(registry.Contains("b.second"));
     }
 
     void TestAutomaticCategoryLifetime()
