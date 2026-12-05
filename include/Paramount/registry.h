@@ -2,7 +2,9 @@
 
 #include <Paramount/setting.h>
 
+#include <algorithm>
 #include <any>
+#include <cstddef>
 #include <cstdint>
 #include <map>
 #include <memory>
@@ -85,6 +87,14 @@ namespace Paramount
             std::map<std::string, CategoryMetadata, std::less<>> ExplicitCategories;
             std::uint64_t NextRegistrationId = 1;
 
+            std::uint64_t AllocateRegistrationId()
+            {
+                return AllocateMonotonicId(
+                    NextRegistrationId,
+                    "Registry registration identifiers are exhausted."
+                );
+            }
+
             void Unregister(std::uint64_t registrationId) noexcept
             {
                 for (auto iterator = Settings.begin(); iterator != Settings.end(); ++iterator)
@@ -131,11 +141,11 @@ namespace Paramount
 
         void Reset() noexcept
         {
-            if (m_RegistrationId == 0)
-                return;
-
-            if (const auto state = m_State.lock())
-                state->Unregister(m_RegistrationId);
+            if (m_RegistrationId != 0)
+            {
+                if (const auto state = m_State.lock())
+                    state->Unregister(m_RegistrationId);
+            }
 
             m_State.reset();
             m_RegistrationId = 0;
@@ -188,7 +198,7 @@ namespace Paramount
                     throw std::invalid_argument{ "The setting is already registered in this registry." };
             }
 
-            const std::uint64_t registrationId = m_State->NextRegistrationId++;
+            const std::uint64_t registrationId = m_State->AllocateRegistrationId();
             m_State->Settings.emplace(
                 identifier,
                 Detail::RegistryState::Entry{
@@ -227,6 +237,9 @@ namespace Paramount
 
             const std::any value = setting->GetValue();
             const T* typedValue = std::any_cast<T>(&value);
+            if (!typedValue)
+                return std::nullopt;
+
             return *typedValue;
         }
 
