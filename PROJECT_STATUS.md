@@ -6,7 +6,7 @@ Last updated: 2026-12-05
 
 ParamountCPP is an independent, cross-platform C++20 library for managing application settings and runtime configuration.
 
-The intended API will support both statically declared, strongly typed settings and dynamic access through string identifiers. ParamountCPP should manage setting values and their lifecycle without imposing a serialization format, storage backend, UI framework, or application architecture.
+The API supports statically declared, strongly typed Settings and dynamic access through string identifiers. ParamountCPP manages setting values and their lifecycle without imposing a serialization format, storage backend, UI framework, or application architecture.
 
 Repository: https://github.com/mewnoir/ParamountCPP
 
@@ -209,9 +209,11 @@ These are agreed architectural directions, not finalized public API signatures.
 - Added explicit apply callbacks, per-setting application, and deterministic Registry-wide application.
 - Added automatic and explicit category assignment, Registry-scoped category metadata, explicit empty categories, and hierarchical enumeration.
 - Added strict ASCII identifier/category validation and case-sensitive lookup.
-- Added a dependency-free CTest executable covering the initial API.
+- Added a dependency-free CTest executable covering typed and dynamic access, callback behavior, Registration lifetime and movement, category metadata isolation, and bulk application semantics.
+- Added a standalone installed-package consumer example covering namespace-scope and instance-owned Settings.
+- Added a CTest integration test that installs the current build, configures the example through `find_package`, builds it, and runs it.
 - Added a GitHub Actions build-and-test matrix for Windows, Linux, and macOS Debug configurations.
-- The code has not yet been compiled or executed in the user's local environment.
+- The initial implementation has passed the user's Windows x64 Debug build and original CTest suite. The expanded test suite is awaiting local validation.
 
 ## Current Phase and Immediate Next Steps
 
@@ -225,9 +227,7 @@ Immediate next steps:
 3. Validate Release and at least one non-Windows compiler.
 4. Use real consumer scenarios to decide whether validation policies, dirty-state tracking, or persistence adapters are justified before expanding the public API.
 
-Remaining work includes local Debug/Release validation, Linux/macOS validation, expanded lifecycle and callback tests, install relocation checks, persistence adapter examples, API refinement, and release/license preparation.
-
-Do not expand the public API speculatively. Prefer concrete consumer scenarios, focused tests, and compatibility review for subsequent changes.
+Remaining work includes cross-platform and Release validation, further API review based on consumer use, and release/license preparation.
 
 ## Continuity Instructions
 
