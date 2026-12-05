@@ -864,6 +864,63 @@ namespace
     static_assert(!std::is_move_constructible_v<CopyOnlyValue>);
     static_assert(!std::is_move_assignable_v<CopyOnlyValue>);
 
+    struct ThrowingCopyValue
+    {
+        explicit ThrowingCopyValue(int value)
+            : Value{ value }
+        {
+        }
+
+        ThrowingCopyValue(const ThrowingCopyValue& other)
+            : Value{ other.Value }
+        {
+            if (CopiesBeforeThrow == 0)
+                throw std::runtime_error{ "Expected copy construction failure." };
+
+            if (CopiesBeforeThrow > 0)
+                --CopiesBeforeThrow;
+        }
+
+        ThrowingCopyValue& operator=(const ThrowingCopyValue& other)
+        {
+            Value = other.Value;
+            return *this;
+        }
+
+        ThrowingCopyValue(ThrowingCopyValue&&) noexcept = default;
+        ThrowingCopyValue& operator=(ThrowingCopyValue&&) = delete;
+
+        static inline int CopiesBeforeThrow = -1;
+        int Value = 0;
+    };
+
+    void TestSettingPreparesNotificationsBeforeMutation()
+    {
+        ThrowingCopyValue defaultValue{ 10 };
+        Paramount::Setting<ThrowingCopyValue> setting{
+            "custom.throwing_copy",
+            defaultValue
+        };
+
+        int callbackCount = 0;
+        setting.AddOnChanged(
+            [&](const ThrowingCopyValue&, const ThrowingCopyValue&)
+            {
+                ++callbackCount;
+            }
+        );
+
+        ThrowingCopyValue candidate{ 20 };
+        ThrowingCopyValue::CopiesBeforeThrow = 2;
+
+        RequireThrows([&] { setting.Set(candidate); });
+
+        ThrowingCopyValue::CopiesBeforeThrow = -1;
+
+        Require(setting.Get().Value == 10);
+        Require(callbackCount == 0);
+    }
+
     struct NonComparableValue
     {
         int Value = 0;
@@ -1445,6 +1502,7 @@ int main()
     TestValidation();
     TestValidatorInstallationAndExceptions();
     TestValidatorRejectsDefaultValue();
+    TestSettingPreparesNotificationsBeforeMutation();
     TestCopyOnlyValueSupport();
     TestRegistrySnapshot();
     TestSnapshotRestorationFailures();
