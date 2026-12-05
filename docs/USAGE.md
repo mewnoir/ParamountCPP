@@ -158,7 +158,7 @@ registry.Apply("window.width");
 registry.ApplyAll();
 ```
 
-Callback lists are snapshotted before invocation. Adding or removing callbacks during an invocation affects later invocations, not the active snapshot. Re-entrant Setting modifications are permitted. Callback exceptions propagate to the caller; they do not roll back a value that has already changed.
+Callback lists are snapshotted before invocation. The previous value, candidate value, and callback snapshot are prepared before the stored value is assigned, so exceptions during that preparation leave the current value unchanged and do not emit notifications. The value type's assignment operator may still provide only its own exception guarantee. Adding or removing callbacks during an invocation affects later invocations, not the active snapshot. Re-entrant Setting modifications are permitted. Callback exceptions propagate to the caller; they do not roll back a value that has already changed.
 
 ## Snapshots and Restoration
 
