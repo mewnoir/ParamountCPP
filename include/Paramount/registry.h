@@ -186,7 +186,9 @@ namespace Paramount
             if (!setting || setting->GetType() != typeid(T))
                 return std::nullopt;
 
-            return std::any_cast<T>(setting->GetValue());
+            const std::any value = setting->GetValue();
+            const T* typedValue = std::any_cast<T>(&value);
+            return *typedValue;
         }
 
         bool Set(std::string_view identifier, const std::any& value)
