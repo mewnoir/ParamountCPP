@@ -159,7 +159,7 @@ namespace Paramount
             const auto callbacks = m_Callbacks;
 
             for (const auto& callback : callbacks)
-                callback(previousValue, currentValue);
+                callback.second(previousValue, currentValue);
 
             return true;
         }
@@ -231,7 +231,7 @@ namespace Paramount
             const auto callbacks = m_ApplyCallbacks;
 
             for (const auto& callback : callbacks)
-                callback(currentValue);
+                callback.second(currentValue);
         }
 
         std::type_index GetType() const noexcept override
