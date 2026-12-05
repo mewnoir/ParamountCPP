@@ -746,19 +746,67 @@ namespace
         Require(setting.Get() == 50);
 
         setting.SetValidator(
-            [](const int&) -> std::optional<std::string>
+            [](const int& value) -> std::optional<std::string>
             {
-                throw std::runtime_error{ "Validator failure." };
+                if (value < 0 || value > 100)
+                    return "Volume is outside the supported range.";
+
+                return std::nullopt;
             }
         );
 
         RequireThrows(
             [&]
             {
-                setting.Set(60);
+                setting.SetValidator(
+                    [](const int& value) -> std::optional<std::string>
+                    {
+                        if (value < 0 || value > 40)
+                            return "Replacement validator rejected the current value.";
+
+                        return std::nullopt;
+                    }
+                );
             }
         );
-        Require(setting.Get() == 50);
+
+        Require(setting.HasValidator());
+        Require(setting.Set(60));
+        Require(setting.Get() == 60);
+
+        RequireThrows(
+            [&]
+            {
+                setting.SetValidator(
+                    [](const int&) -> std::optional<std::string>
+                    {
+                        throw std::runtime_error{ "Validator failure." };
+                    }
+                );
+            }
+        );
+
+        Require(setting.HasValidator());
+        Require(setting.Set(70));
+        Require(setting.Get() == 70);
+
+        setting.SetValidator(
+            [](const int& value) -> std::optional<std::string>
+            {
+                if (value == 80)
+                    throw std::runtime_error{ "Validator failure." };
+
+                return std::nullopt;
+            }
+        );
+
+        RequireThrows(
+            [&]
+            {
+                setting.Set(80);
+            }
+        );
+        Require(setting.Get() == 70);
 
         RequireThrows(
             [&]
