@@ -63,7 +63,7 @@ Choose the declaration pattern according to ownership and initialization needs:
 
 Avoid making a global Registry depend on global Setting initialization. Prefer constructing the Registry in an application-owned object or in `main`, then registering Settings explicitly. Do not use a Setting constructor to access other global objects whose initialization order may be unspecified.
 
-A Setting's lifetime must also cover every active Registration. Static storage duration often makes this straightforward, but it does not make destruction-order dependencies safe automatically. In particular, avoid callbacks that capture shorter-lived objects by reference unless those callbacks are removed before the captured objects are destroyed.
+A Setting's lifetime must cover every active Registration and every operation that is currently using it. This includes in-flight Registry calls and callback or validator dispatch, even if a callback resets the Registration while that operation is running. Unregistering a Setting does not cancel an operation already executing on it. Static storage duration often makes this straightforward, but it does not make destruction-order dependencies safe automatically. In particular, avoid callbacks that capture shorter-lived objects by reference unless those callbacks are removed before the captured objects are destroyed.
 
 ## Register Settings
 
@@ -129,7 +129,7 @@ Validation is shared by typed and dynamic access because it belongs to the Setti
 
 Installing a validator also checks the Setting's current and default values. If either is rejected, the validator is not installed. `ClearValidator()` removes the rule. Reset uses the same validation path as Set, so a default value accepted during installation is normally valid for reset.
 
-The validator is called synchronously and should be deterministic for the same input. The active validator is copied before invocation, so replacing or clearing the stored validator cannot destroy the callable while it is running; such changes affect subsequent validations. A validator should not modify the Setting's value while validating it or rely on unsynchronized mutable state. The consumer remains responsible for any external state captured by the validator.
+The validator is called synchronously and should be deterministic for the same input. The active validator is retained by shared ownership during invocation, so replacing or clearing the stored validator cannot destroy the callable while it is running; such changes affect subsequent validations. A validator should not modify the Setting's value while validating it or rely on unsynchronized mutable state. The consumer remains responsible for any external state captured by the validator.
 
 A validation rejection is distinct from a missing identifier or runtime type mismatch. `Registry::Set` returns `false` for the latter cases, but propagates validation exceptions.
 
@@ -160,7 +160,7 @@ registry.Apply("window.width");
 registry.ApplyAll();
 ```
 
-Callback lists are snapshotted before invocation. The previous value, candidate value, and callback snapshot are prepared before the stored value is assigned, so exceptions during that preparation leave the current value unchanged and do not emit notifications. The value type's assignment operator may still provide only its own exception guarantee. Adding or removing callbacks during an invocation affects later invocations, not the active snapshot. Re-entrant Setting modifications are permitted. Callback exceptions propagate to the caller; they do not roll back a value that has already changed.
+Callback lists are snapshotted before invocation using shared ownership of the callback objects, so preparing a snapshot does not copy user-defined callback targets. The previous value, candidate value, and callback snapshot are prepared before the stored value is assigned, so exceptions during that preparation leave the current value unchanged and do not emit notifications. The value type's assignment operator may still provide only its own exception guarantee. Adding or removing callbacks during an invocation affects later invocations, not the active snapshot. Re-entrant Setting modifications are permitted. Callback exceptions propagate to the caller; they do not roll back a value that has already changed.
 
 ## Snapshots and Restoration
 
