@@ -120,6 +120,7 @@ namespace Paramount
         using ValueType = T;
         using ChangeCallback = std::function<void(const T&, const T&)>;
         using ApplyCallback = std::function<void(const T&)>;
+        using Validator = std::function<std::optional<std::string>(const T&)>;
 
         Setting(std::string identifier, T defaultValue)
             : SettingBase{ std::move(identifier) },
@@ -145,8 +146,31 @@ namespace Paramount
             return m_DefaultValue;
         }
 
+        void SetValidator(Validator validator)
+        {
+            if (!validator)
+                throw std::invalid_argument{ "A setting validator cannot be empty." };
+
+            ValidateValue(validator, m_DefaultValue);
+            ValidateValue(validator, m_Value);
+
+            m_Validator = std::move(validator);
+        }
+
+        void ClearValidator() noexcept
+        {
+            m_Validator = nullptr;
+        }
+
+        bool HasValidator() const noexcept
+        {
+            return static_cast<bool>(m_Validator);
+        }
+
         bool Set(T value)
         {
+            ValidateValue(value);
+
             if constexpr (Detail::EqualityComparable<T>)
             {
                 if (m_Value == value)
@@ -258,11 +282,30 @@ namespace Paramount
         }
 
     private:
+        static void ValidateValue(const Validator& validator, const T& value)
+        {
+            const std::optional<std::string> error = validator(value);
+            if (!error)
+                return;
+
+            if (error->empty())
+                throw std::invalid_argument{ "The setting value was rejected by its validator." };
+
+            throw std::invalid_argument{ *error };
+        }
+
+        void ValidateValue(const T& value) const
+        {
+            if (m_Validator)
+                ValidateValue(m_Validator, value);
+        }
+
         T m_DefaultValue;
         T m_Value;
         std::uint64_t m_NextCallbackId = 1;
         std::vector<std::pair<std::uint64_t, ChangeCallback>> m_Callbacks;
         std::vector<std::pair<std::uint64_t, ApplyCallback>> m_ApplyCallbacks;
+        Validator m_Validator;
     };
 
 
