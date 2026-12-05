@@ -1171,6 +1171,70 @@ namespace
         Require(changeCount == 1);
     }
 
+    void TestRegistrySnapshotRestorationDetectsRegistrationChanges()
+    {
+        Paramount::Setting<int> first{ "graphics.first", 10 };
+        Paramount::Setting<int> second{ "graphics.second", 20 };
+        Paramount::Setting<int> replacement{ "graphics.second", 30 };
+        Paramount::Registry registry;
+
+        auto firstRegistration = registry.Register(first);
+        auto secondRegistration = registry.Register(second);
+        Paramount::Registration replacementRegistration;
+
+        first.AddOnChanged(
+            [&](const int&, const int&)
+            {
+                secondRegistration.Reset();
+                replacementRegistration = registry.Register(replacement);
+            }
+        );
+
+        const Paramount::RegistrySnapshot snapshot{
+            {
+                { "graphics.first", std::any{ 100 } },
+                { "graphics.second", std::any{ 200 } }
+            }
+        };
+
+        const auto result = registry.RestoreSnapshot(snapshot);
+
+        Require(!result.Succeeded());
+        Require(result.Status == Paramount::SnapshotRestoreStatus::RegistrationChanged);
+        Require(result.RestoredCount == 1);
+        Require(result.FailedIdentifier == "graphics.second");
+        Require(first.Get() == 100);
+        Require(second.Get() == 20);
+        Require(replacement.Get() == 30);
+    }
+
+    void TestRegistrySnapshotRestorationCallbackException()
+    {
+        Paramount::Setting<int> first{ "graphics.first", 10 };
+        Paramount::Setting<int> second{ "graphics.second", 20 };
+        Paramount::Registry registry;
+        auto firstRegistration = registry.Register(first);
+        auto secondRegistration = registry.Register(second);
+
+        second.AddOnChanged(
+            [](const int&, const int&)
+            {
+                throw std::runtime_error{ "Change callback failed." };
+            }
+        );
+
+        const Paramount::RegistrySnapshot snapshot{
+            {
+                { "graphics.first", std::any{ 100 } },
+                { "graphics.second", std::any{ 200 } }
+            }
+        };
+
+        RequireThrows([&] { registry.RestoreSnapshot(snapshot); });
+        Require(first.Get() == 100);
+        Require(second.Get() == 200);
+    }
+
     void TestDirtyStateTracking()
     {
         Paramount::Setting<int> value{ "graphics.width", 1280 };
@@ -1390,6 +1454,8 @@ int main()
     TestRegistrySnapshotRestorationPreflight();
     TestRegistrySnapshotRestorationRejectsDuplicateIdentifiers();
     TestRegistrySnapshotRestorationUsesNormalMutationPath();
+    TestRegistrySnapshotRestorationDetectsRegistrationChanges();
+    TestRegistrySnapshotRestorationCallbackException();
     TestDirtyStateTracking();
     TestDirtyStateIsIndependentFromDefaultValue();
     TestDirtyStateWithCallbacksAndValidation();
