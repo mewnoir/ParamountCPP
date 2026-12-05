@@ -1,0 +1,125 @@
+if(NOT DEFINED ParamountCPPBuildDir
+    OR NOT DEFINED ParamountCPPExampleSourceDir
+    OR NOT DEFINED ParamountCPPTestDir
+    OR NOT DEFINED ParamountCPPGenerator)
+    message(FATAL_ERROR "The install-consumer test is missing required configuration.")
+endif()
+
+set(install_dir "\${ParamountCPPTestDir}/install")
+set(consumer_build_dir "\${ParamountCPPTestDir}/build")
+
+file(REMOVE_RECURSE "\${ParamountCPPTestDir}")
+file(MAKE_DIRECTORY "\${ParamountCPPTestDir}")
+
+set(install_command
+    "\${CMAKE_COMMAND}"
+    --install "\${ParamountCPPBuildDir}"
+    --prefix "\${install_dir}"
+)
+
+if(DEFINED ParamountCPPBuildType AND NOT ParamountCPPBuildType STREQUAL "")
+    list(APPEND install_command --config "\${ParamountCPPBuildType}")
+endif()
+
+execute_process(
+    COMMAND \${install_command}
+    RESULT_VARIABLE install_result
+    OUTPUT_VARIABLE install_output
+    ERROR_VARIABLE install_error
+)
+
+if(NOT install_result EQUAL 0)
+    message(FATAL_ERROR
+        "Installing ParamountCPP for the consumer test failed.\n"
+        "\${install_output}\n"
+        "\${install_error}"
+    )
+endif()
+
+set(configure_command
+    "\${CMAKE_COMMAND}"
+    -S "\${ParamountCPPExampleSourceDir}"
+    -B "\${consumer_build_dir}"
+    -G "\${ParamountCPPGenerator}"
+    "-DCMAKE_PREFIX_PATH=\${install_dir}"
+)
+
+if(DEFINED ParamountCPPGeneratorPlatform
+    AND NOT ParamountCPPGeneratorPlatform STREQUAL "")
+    list(APPEND configure_command -A "\${ParamountCPPGeneratorPlatform}")
+endif()
+
+if(DEFINED ParamountCPPGeneratorToolset
+    AND NOT ParamountCPPGeneratorToolset STREQUAL "")
+    list(APPEND configure_command -T "\${ParamountCPPGeneratorToolset}")
+endif()
+
+if(DEFINED ParamountCPPBuildType AND NOT ParamountCPPBuildType STREQUAL "")
+    list(APPEND configure_command "-DCMAKE_BUILD_TYPE=\${ParamountCPPBuildType}")
+endif()
+
+execute_process(
+    COMMAND \${configure_command}
+    RESULT_VARIABLE configure_result
+    OUTPUT_VARIABLE configure_output
+    ERROR_VARIABLE configure_error
+)
+
+if(NOT configure_result EQUAL 0)
+    message(FATAL_ERROR
+        "Configuring the installed-package consumer failed.\n"
+        "\${configure_output}\n"
+        "\${configure_error}"
+    )
+endif()
+
+set(build_command
+    "\${CMAKE_COMMAND}"
+    --build "\${consumer_build_dir}"
+)
+
+if(DEFINED ParamountCPPBuildType AND NOT ParamountCPPBuildType STREQUAL "")
+    list(APPEND build_command --config "\${ParamountCPPBuildType}")
+endif()
+
+execute_process(
+    COMMAND \${build_command}
+    RESULT_VARIABLE build_result
+    OUTPUT_VARIABLE build_output
+    ERROR_VARIABLE build_error
+)
+
+if(NOT build_result EQUAL 0)
+    message(FATAL_ERROR
+        "Building the installed-package consumer failed.\n"
+        "\${build_output}\n"
+        "\${build_error}"
+    )
+endif()
+
+set(test_command
+    "\${CMAKE_CTEST_COMMAND}"
+    --test-dir "\${consumer_build_dir}"
+    --output-on-failure
+)
+
+if(DEFINED ParamountCPPBuildType AND NOT ParamountCPPBuildType STREQUAL "")
+    list(APPEND test_command -C "\${ParamountCPPBuildType}")
+endif()
+
+execute_process(
+    COMMAND \${test_command}
+    RESULT_VARIABLE test_result
+    OUTPUT_VARIABLE test_output
+    ERROR_VARIABLE test_error
+)
+
+if(NOT test_result EQUAL 0)
+    message(FATAL_ERROR
+        "Running the installed-package consumer failed.\n"
+        "\${test_output}\n"
+        "\${test_error}"
+    )
+endif()
+
+message(STATUS "The installed-package consumer configured, built, and ran successfully.")
