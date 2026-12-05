@@ -245,6 +245,15 @@ These are agreed architectural directions, not finalized public API signatures.
 - Changed the saved-value baseline to replacement storage so `MarkSaved()` can prepare a copy before committing it.
 - Added a regression test proving that a failed saved-value copy leaves the previous dirty baseline intact.
 
+### Callable Dispatch Lifetime and Copy Safety
+
+- Store change callbacks, apply callbacks, and validators behind shared ownership.
+- Snapshot callback lists by copying shared references rather than copying user-defined callable targets.
+- Retain the active validator through shared ownership during validation, so clearing or replacing it cannot destroy the callable currently executing.
+- Preserve active callback lifetimes when callbacks are removed or replaced during dispatch.
+- Add regression coverage proving that normal change dispatch, apply dispatch, and validation do not copy callable targets.
+- Clarify that a Setting must remain alive not only while Registrations are active, but also until every in-flight Registry operation and callback or validator dispatch using it has completed. Unregistration does not cancel an operation already in progress.
+
 ### Current Foundation Commits
 
 - Initial foundation: `0e28535da3c5e651add4fd45f1608eb0ed52b1cc` (`Set up the initial cross-platform library structure`).
@@ -285,14 +294,14 @@ These are agreed architectural directions, not finalized public API signatures.
 
 ## Current Phase and Immediate Next Steps
 
-Current phase: API hardening and consumer validation. The Setting, Registry, Registration, callback, explicit application, dynamic access, category, validation, snapshot restoration, and dirty-state APIs are implemented. Setting mutation prepares notification data before changing the stored value, and saved baselines are committed only after replacement copies succeed. Registration and callback identifiers fail explicitly when their nonzero identifier spaces are exhausted. Registry snapshot and dirty-state enumeration capture registration identities and recheck them around user-defined value operations, avoiding iterator invalidation when copy constructors or equality operators unregister or replace registrations. Active validators are copied before invocation so clearing or replacing a validator during its own execution cannot destroy the callable. Regression tests cover these reentrant cases. The implementation commit `4a0a92414dba250f990dfc736105e6ceb5507345` passed all six CI configurations. The documentation state at `7c3260a5780a7b04237183f5d56c747945ecc2dd` also passed all six configurations. Two subsequent documentation-only workflow runs completed as failures without starting any job steps or producing job logs; they did not report compilation or test failures. The current branch head contains no source changes after the successfully validated implementation commit.
+Current phase: API hardening and consumer validation. The Setting, Registry, Registration, callback, explicit application, dynamic access, category, validation, snapshot restoration, and dirty-state APIs are implemented. Setting mutation prepares notification data before changing the stored value, and saved baselines are committed only after replacement copies succeed. Registration and callback identifiers fail explicitly when their nonzero identifier spaces are exhausted. Registry snapshot, dirty-state enumeration, and typed reads preserve registration identity around user-defined value operations. Change callbacks, apply callbacks, and validators are now stored behind shared ownership: dispatch snapshots copy shared references rather than user-defined callable targets, and an active validator remains alive if it is cleared or replaced during invocation. The Setting lifetime contract now explicitly covers in-flight Registry operations and callback or validator dispatch, not only active Registrations. Regression coverage verifies that dispatch and validation do not copy callable targets. The preceding Registry reentrancy and standalone-header block was validated locally by the user in Windows x64 Debug and Release, with both CTest tests passing in each configuration. The current callable ownership block is pending local and CI validation.
 
 Immediate next steps:
-1. Complete CI validation of the documentation-updated branch head.
-2. Continue auditing Registry operations for exception guarantees, invalid states, and header self-sufficiency.
+1. Validate the shared callable ownership changes in Windows x64 Debug and Release.
+2. Complete the Registry operation/lifetime and exception-guarantee audit, including the documented in-flight Setting lifetime requirement.
 3. Review consumer-facing API ergonomics before considering 1.0 readiness.
 
-The latest hardening block adds registration-identity checks to typed Registry reads around runtime type queries and user-defined value copies. A read returns an empty optional if its registration is removed or replaced during capture. Registry iterators are scoped out before user-defined value copies, comparisons, application callbacks, and restoration callbacks are invoked. Regression coverage exercises reentrant registration replacement during typed reads. Three independent translation units now compile `setting.h`, `registry.h`, and the umbrella `paramount.h` as standalone public includes. Windows x64 Debug and Release validation is pending for this block. GitHub Actions runs for this block have failed before any matrix job steps started; all six jobs have no step records or downloadable logs, so these runs provide no compilation or test result.
+The latest block changes private Setting storage for change callbacks, apply callbacks, and validators from directly stored `std::function` objects to shared ownership. Callback dispatch snapshots now copy only shared references, avoiding user-defined callable copy constructors during dispatch preparation. Validator invocation retains the active callable even when it is cleared or replaced reentrantly. The public API signatures remain unchanged. Regression tests track callable copy counts across change dispatch, apply dispatch, and validation. Documentation now states that Settings must outlive in-flight Registry operations and callback/validator dispatch even if their Registration is reset during execution. The current block has not yet been validated locally or by CI.
 
 ## Continuity Instructions
 
