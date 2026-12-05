@@ -1,25 +1,32 @@
 #include <Paramount/paramount.h>
 
-#include <cassert>
+#include <any>
 #include <stdexcept>
 #include <string>
+#include <stdexcept>
 #include <utility>
 
 namespace
 {
+    void Require(bool condition)
+    {
+        if (!condition)
+            throw std::runtime_error{ "A ParamountCPP test assertion failed." };
+    }
+
     void TestTypedAndDynamicAccess()
     {
         Paramount::Setting<int> width{ "graphics.display.width", 1280 };
         Paramount::Registry registry;
         auto registration = registry.Register(width);
 
-        assert(width.Get() == 1280);
-        assert(registry.Get<int>("graphics.display.width") == 1280);
-        assert(!registry.Get<float>("graphics.display.width"));
-        assert(registry.Set("graphics.display.width", std::any{ 1920 }));
-        assert(width.Get() == 1920);
-        assert(!registry.Set("graphics.display.width", std::any{ std::string{ "wide" } }));
-        assert(!registry.Set("graphics.display.missing", std::any{ 1 }));
+        Require(width.Get() == 1280);
+        Require(registry.Get<int>("graphics.display.width") == 1280);
+        Require(!registry.Get<float>("graphics.display.width"));
+        Require(registry.Set("graphics.display.width", std::any{ 1920 }));
+        Require(width.Get() == 1920);
+        Require(!registry.Set("graphics.display.width", std::any{ std::string{ "wide" } }));
+        Require(!registry.Set("graphics.display.missing", std::any{ 1 }));
     }
 
     void TestChangeCallbacks()
@@ -38,18 +45,18 @@ namespace
             }
         );
 
-        assert(!volume.Set(50));
-        assert(callbackCount == 0);
-        assert(volume.Set(75));
-        assert(callbackCount == 1);
-        assert(previousValue == 50);
-        assert(currentValue == 75);
-        assert(volume.RemoveOnChanged(callbackId));
-        assert(!volume.RemoveOnChanged(callbackId));
-        assert(volume.Set(90));
-        assert(callbackCount == 1);
-        assert(volume.Reset());
-        assert(volume.Get() == 50);
+        Require(!volume.Set(50));
+        Require(callbackCount == 0);
+        Require(volume.Set(75));
+        Require(callbackCount == 1);
+        Require(previousValue == 50);
+        Require(currentValue == 75);
+        Require(volume.RemoveOnChanged(callbackId));
+        Require(!volume.RemoveOnChanged(callbackId));
+        Require(volume.Set(90));
+        Require(callbackCount == 1);
+        Require(volume.Reset());
+        Require(volume.Get() == 50);
     }
 
     void TestRegistrationLifetime()
@@ -61,21 +68,21 @@ namespace
         auto firstRegistration = firstRegistry.Register(vsync);
         auto secondRegistration = secondRegistry.Register(vsync);
 
-        assert(firstRegistry.Contains("graphics.vsync"));
-        assert(secondRegistry.Contains("graphics.vsync"));
+        Require(firstRegistry.Contains("graphics.vsync"));
+        Require(secondRegistry.Contains("graphics.vsync"));
 
         firstRegistration.Reset();
-        assert(!firstRegistry.Contains("graphics.vsync"));
-        assert(secondRegistry.Contains("graphics.vsync"));
+        Require(!firstRegistry.Contains("graphics.vsync"));
+        Require(secondRegistry.Contains("graphics.vsync"));
 
         Paramount::Registration survivingRegistration;
         {
             Paramount::Registry temporaryRegistry;
             survivingRegistration = temporaryRegistry.Register(vsync);
-            assert(survivingRegistration.IsActive());
+            Require(survivingRegistration.IsActive());
         }
 
-        assert(!survivingRegistration.IsActive());
+        Require(!survivingRegistration.IsActive());
         survivingRegistration.Reset();
     }
 
@@ -97,7 +104,7 @@ namespace
             duplicateIdentifierRejected = true;
         }
 
-        assert(duplicateIdentifierRejected);
+        Require(duplicateIdentifierRejected);
 
         bool duplicateObjectRejected = false;
         try
@@ -109,7 +116,7 @@ namespace
             duplicateObjectRejected = true;
         }
 
-        assert(duplicateObjectRejected);
+        Require(duplicateObjectRejected);
     }
 
     void TestCategoryEnumeration()
@@ -139,24 +146,24 @@ namespace
         );
 
         const auto roots = registry.GetCategories();
-        assert(roots.size() == 3);
-        assert(roots[0].Path == "audio");
-        assert(roots[1].Path == "graphics");
-        assert(roots[2].Path == "tools");
+        Require(roots.size() == 3);
+        Require(roots[0].Path == "audio");
+        Require(roots[1].Path == "graphics");
+        Require(roots[2].Path == "tools");
 
         const auto& graphics = roots[1];
-        assert(graphics.HasMetadata);
-        assert(graphics.Metadata.DisplayName == "Graphics");
-        assert(graphics.Children.size() == 2);
-        assert(graphics.Children[0].Path == "graphics.display");
-        assert(graphics.Children[0].SettingIdentifiers.size() == 2);
-        assert(graphics.Children[1].Path == "graphics.window");
-        assert(graphics.Children[1].SettingIdentifiers.size() == 1);
+        Require(graphics.HasMetadata);
+        Require(graphics.Metadata.DisplayName == "Graphics");
+        Require(graphics.Children.size() == 2);
+        Require(graphics.Children[0].Path == "graphics.display");
+        Require(graphics.Children[0].SettingIdentifiers.size() == 2);
+        Require(graphics.Children[1].Path == "graphics.window");
+        Require(graphics.Children[1].SettingIdentifiers.size() == 1);
 
-        assert(registry.GetRootSettingIdentifiers().empty());
-        assert(registry.RemoveCategory("tools.empty"));
+        Require(registry.GetRootSettingIdentifiers().empty());
+        Require(registry.RemoveCategory("tools.empty"));
         const auto updatedRoots = registry.GetCategories();
-        assert(updatedRoots.size() == 2);
+        Require(updatedRoots.size() == 2);
     }
 
 
@@ -175,14 +182,14 @@ namespace
         );
 
         width.Set(1920);
-        assert(appliedValue == 0);
-        assert(registry.Apply("graphics.width"));
-        assert(appliedValue == 1920);
+        Require(appliedValue == 0);
+        Require(registry.Apply("graphics.width"));
+        Require(appliedValue == 1920);
 
         width.Set(2560);
         registry.ApplyAll();
-        assert(appliedValue == 2560);
-        assert(!registry.Apply("graphics.missing"));
+        Require(appliedValue == 2560);
+        Require(!registry.Apply("graphics.missing"));
     }
 
     void TestIdentifierValidation()
@@ -198,7 +205,7 @@ namespace
             rejected = true;
         }
 
-        assert(rejected);
+        Require(rejected);
 
         rejected = false;
         try
@@ -210,7 +217,7 @@ namespace
             rejected = true;
         }
 
-        assert(rejected);
+        Require(rejected);
     }
 }
 
