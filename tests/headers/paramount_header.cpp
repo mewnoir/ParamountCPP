@@ -3,4 +3,5 @@
 void CompileParamountHeader()
 {
     Paramount::Registry registry;
+    static_cast<void>(registry);
 }
