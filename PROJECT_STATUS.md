@@ -129,7 +129,7 @@ The agreed direction is a per-Setting hybrid model:
 
 Category metadata is descriptive and does not alter category identity, Setting identifiers, or Setting values. Category definitions and presentation metadata belong to each Registry rather than to Settings, allowing the same Setting to be presented differently by independent Registries.
 
-Remaining design work concerns malformed-identifier validation, explicit path syntax, ordering semantics, enumeration, and empty categories.
+Malformed identifiers with empty period-delimited segments are rejected without normalization. Identifiers without periods remain valid and belong to the Registry root unless explicitly grouped. Character restrictions, whitespace policy, case sensitivity, explicit path syntax, ordering semantics, category enumeration, and empty categories remain open.
 
 ### Callbacks
 
@@ -197,7 +197,7 @@ These are agreed architectural directions, not finalized public API signatures.
 
 ## Current Phase and Immediate Next Steps
 
-Current phase: architecture review and public API design. The ownership, registration, Registry lifetime, and category-assignment strategy have been reviewed and documented. The automatic hierarchy delimiter is defined as the period (`.`). The remaining category work is to define malformed-identifier validation, explicit path syntax, ordering semantics, and enumeration behavior.
+Current phase: architecture review and public API design. The ownership, registration, Registry lifetime, and category-assignment strategy have been reviewed and documented. The automatic hierarchy delimiter is defined as the period (`.`). Strict structural validation for automatic category identifiers is defined. Remaining category work covers explicit path syntax, character and whitespace rules, case sensitivity, ordering semantics, enumeration, and empty categories.
 
 Completed foundation validation on the user's Windows x64 Debug environment:
 1. Configure with `cmake --preset x64-debug`.
@@ -208,7 +208,7 @@ Completed foundation validation on the user's Windows x64 Debug environment:
 
 Immediate next steps:
 1. Pull the latest `setup/library-foundation` commit containing the reviewed architecture and project status updates.
-2. Define malformed-identifier validation, explicit category path syntax, ordering semantics, and enumeration behavior.
+2. Define explicit category path syntax, identifier character and whitespace rules, case sensitivity, ordering semantics, and category enumeration/empty-category behavior.
 3. Refine concrete usage scenarios for static declarations, instance-owned settings, and dynamic access.
 4. Decide the declaration API and static initialization strategy.
 5. Define the dynamic type/value representation and initial supported types.
