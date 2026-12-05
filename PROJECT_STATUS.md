@@ -129,7 +129,7 @@ The agreed direction is a per-Setting hybrid model:
 
 Category metadata is descriptive and does not alter category identity, Setting identifiers, or Setting values. Category definitions and presentation metadata belong to each Registry rather than to Settings, allowing the same Setting to be presented differently by independent Registries.
 
-Malformed identifiers and explicit category paths with empty period-delimited segments are rejected without normalization. Explicit paths use `.` as the hierarchy delimiter; an omitted explicit path represents Registry-root assignment. Category metadata may define an integer `Order`, with ascending order and deterministic path-based tie-breaking. Category enumeration exposes a hierarchical tree with direct Settings, child categories, and separately enumerated root Settings. Explicit empty categories are supported; automatically derived categories exist only while required by registered Settings. Character restrictions, whitespace policy, case sensitivity, and the exact category metadata management API remain open.
+Malformed identifiers and explicit category paths with empty period-delimited segments are rejected without normalization. Explicit paths use `.` as the hierarchy delimiter; an omitted explicit path represents Registry-root assignment. Category metadata may define an integer `Order`, with ascending order and deterministic path-based tie-breaking. Category enumeration exposes a hierarchical tree with direct Settings, child categories, and separately enumerated root Settings. Explicit empty categories are supported; automatically derived categories exist only while required by registered Settings. The implemented syntax accepts ASCII letters, digits, underscores, and hyphens within non-empty segments. Whitespace and other characters are rejected, and lookup and ordering are case-sensitive.
 
 ### Callbacks
 
@@ -291,6 +291,8 @@ Immediate next steps:
 1. Complete CI validation of the documentation-updated branch head.
 2. Continue auditing Registry operations for exception guarantees, invalid states, and header self-sufficiency.
 3. Review consumer-facing API ergonomics before considering 1.0 readiness.
+
+The latest hardening block adds a registration-identity recheck to typed Registry reads after user-defined value copies. A read returns an empty optional if its registration is removed or replaced during capture. Regression coverage exercises reentrant unregistration during typed reads. Three independent translation units now compile `setting.h`, `registry.h`, and the umbrella `paramount.h` as standalone public includes. Windows x64 Debug and Release validation is pending for this block.
 
 ## Continuity Instructions
 
