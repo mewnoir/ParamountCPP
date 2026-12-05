@@ -178,7 +178,15 @@ For example, the identifier `graphics.display.width` derives the category path `
 
 A Setting with identifier `window_width` may instead be explicitly assigned to `graphics.display`. Explicit grouping remains independent of the identifier and may coexist with automatic grouping in the same Registry.
 
-The period convention for automatic grouping is agreed. Detailed validation rules for malformed identifiers, including empty segments and leading or trailing periods, remain open. Category identity, explicit path syntax, category metadata, enumeration behavior, and the treatment of empty or otherwise unused categories also remain open.
+Categories may optionally expose presentation metadata:
+
+- **Display name:** a human-readable name for interfaces.
+- **Description:** an optional explanation of the category.
+- **Order:** an optional value that consumers can use to control presentation order.
+
+This metadata is optional. Automatically derived categories do not require separate declarations or metadata before they can be used for grouping, enumeration, or serialization. Category metadata is descriptive and must not change category identity, Setting identifiers, or the underlying Setting values.
+
+The exact API for defining and associating category metadata, its scope across Registries, ordering semantics, and the treatment of empty or otherwise unused categories remain open. Detailed validation rules for malformed identifiers, including empty segments and leading or trailing periods, and explicit category path syntax also remain open.
 
 ## 5. Value and Type Model
 
@@ -409,13 +417,14 @@ The following decisions have been reviewed and selected. They establish architec
 10. **Cleanup-only Registry destruction:** destroying a Registry does not invoke callbacks, apply settings, save values, or destroy Setting objects.
 11. **Hybrid category assignment:** each Setting may derive its category path automatically from its identifier or receive an explicit category path independent of that identifier. Both modes may coexist in one Registry. The identifier remains the Setting's lookup identity; category assignment is organizational metadata.
 12. **Automatic category delimiter:** periods (`.`) separate identifier segments for automatic grouping. All segments before the final segment form the category path; the final segment identifies the Setting within that path. An identifier without a period derives no category path and remains at the Registry root unless explicitly grouped.
+13. **Optional category presentation metadata:** categories may optionally provide a display name, description, and ordering value. Automatically derived categories require no separate declaration or metadata. Category metadata is descriptive and does not alter category identity, Setting identifiers, or Setting values.
 
 ## 14. Open Design Decisions
 
 The following questions remain unresolved and should be addressed before substantial implementation:
 
 1. **Declaration API:** What is the ergonomic and safe public syntax for static declarations and instance-owned settings?
-2. **Category hierarchy and metadata:** What validation rules apply to malformed identifiers, including empty segments and leading or trailing periods? What is the explicit category path syntax? Can categories carry display names, descriptions, ordering, or other metadata? How are categories enumerated, and should empty categories exist independently of Settings?
+2. **Category hierarchy and metadata semantics:** What validation rules apply to malformed identifiers, including empty segments and leading or trailing periods? What is the explicit category path syntax? How is optional category metadata defined and scoped across Registries? What are the ordering semantics? How are categories enumerated, and should empty categories exist independently of Settings?
 3. **Dynamic value representation:** How are runtime types and values represented?
 4. **Supported types:** Which built-in and user-defined types are supported initially?
 5. **Identifier rules:** Are identifiers case-sensitive, and what syntax is valid?
