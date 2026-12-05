@@ -207,16 +207,22 @@ namespace Paramount
 
         void ApplyAll()
         {
-            std::vector<std::string> identifiers;
-            identifiers.reserve(m_State->Settings.size());
+            std::vector<std::pair<std::string, std::uint64_t>> registrations;
+            registrations.reserve(m_State->Settings.size());
 
             for (const auto& [identifier, entry] : m_State->Settings)
-                identifiers.push_back(identifier);
+                registrations.emplace_back(identifier, entry.RegistrationId);
 
-            for (const std::string& identifier : identifiers)
+            for (const auto& [identifier, registrationId] : registrations)
             {
-                if (SettingBase* setting = Find(identifier))
-                    setting->Apply();
+                const auto iterator = m_State->Settings.find(identifier);
+                if (iterator == m_State->Settings.end())
+                    continue;
+
+                if (iterator->second.RegistrationId != registrationId)
+                    continue;
+
+                iterator->second.Setting->Apply();
             }
         }
 
