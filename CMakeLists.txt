@@ -63,6 +63,9 @@ if(BUILD_TESTING)
             "-DParamountCPPGeneratorPlatform=${CMAKE_GENERATOR_PLATFORM}"
             "-DParamountCPPGeneratorToolset=${CMAKE_GENERATOR_TOOLSET}"
             "-DParamountCPPBuildType=${CMAKE_BUILD_TYPE}"
+            "-DParamountCPPCxxCompiler=${CMAKE_CXX_COMPILER}"
+            "-DParamountCPPInstallBinDir=${CMAKE_INSTALL_BINDIR}"
+            "-DParamountCPPInstallLibDir=${CMAKE_INSTALL_LIBDIR}"
             "-DParamountCPPCtestCommand=${CMAKE_CTEST_COMMAND}"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/run_install_consumer.cmake"
     )
