@@ -928,6 +928,107 @@ namespace
         int Value = 0;
     };
 
+    struct CopyTrackedChangeCallback
+    {
+        explicit CopyTrackedChangeCallback(int& copyCount)
+            : CopyCount{ &copyCount }
+        {
+        }
+
+        CopyTrackedChangeCallback(const CopyTrackedChangeCallback& other)
+            : CopyCount{ other.CopyCount }
+        {
+            ++(*CopyCount);
+        }
+
+        CopyTrackedChangeCallback(CopyTrackedChangeCallback&&) noexcept = default;
+
+        void operator()(const int&, const int&) const
+        {
+        }
+
+        int* CopyCount = nullptr;
+    };
+
+    struct CopyTrackedApplyCallback
+    {
+        explicit CopyTrackedApplyCallback(int& copyCount)
+            : CopyCount{ &copyCount }
+        {
+        }
+
+        CopyTrackedApplyCallback(const CopyTrackedApplyCallback& other)
+            : CopyCount{ other.CopyCount }
+        {
+            ++(*CopyCount);
+        }
+
+        CopyTrackedApplyCallback(CopyTrackedApplyCallback&&) noexcept = default;
+
+        void operator()(const int&) const
+        {
+        }
+
+        int* CopyCount = nullptr;
+    };
+
+    struct CopyTrackedValidator
+    {
+        explicit CopyTrackedValidator(int& copyCount)
+            : CopyCount{ &copyCount }
+        {
+        }
+
+        CopyTrackedValidator(const CopyTrackedValidator& other)
+            : CopyCount{ other.CopyCount }
+        {
+            ++(*CopyCount);
+        }
+
+        CopyTrackedValidator(CopyTrackedValidator&&) noexcept = default;
+
+        std::optional<std::string> operator()(const int&) const
+        {
+            return std::nullopt;
+        }
+
+        int* CopyCount = nullptr;
+    };
+
+    void TestSettingDoesNotCopyCallablesDuringDispatch()
+    {
+        Paramount::Setting<int> value{ "callbacks.copy_tracking", 0 };
+
+        int changeCopies = 0;
+        CopyTrackedChangeCallback changeCallable{ changeCopies };
+        Paramount::Setting<int>::ChangeCallback changeCallback{ changeCallable };
+        const int changeCopiesAfterSetup = changeCopies;
+        value.AddOnChanged(std::move(changeCallback));
+
+        int applyCopies = 0;
+        CopyTrackedApplyCallback applyCallable{ applyCopies };
+        Paramount::Setting<int>::ApplyCallback applyCallback{ applyCallable };
+        const int applyCopiesAfterSetup = applyCopies;
+        value.AddOnApply(std::move(applyCallback));
+
+        int validatorCopies = 0;
+        CopyTrackedValidator validatorCallable{ validatorCopies };
+        Paramount::Setting<int>::Validator validator{ validatorCallable };
+        value.SetValidator(std::move(validator));
+        const int validatorCopiesAfterSetup = validatorCopies;
+
+        Require(value.Set(1));
+        Require(changeCopies == changeCopiesAfterSetup);
+        Require(validatorCopies == validatorCopiesAfterSetup);
+
+        value.Apply();
+        Require(applyCopies == applyCopiesAfterSetup);
+
+        Require(value.Set(2));
+        Require(changeCopies == changeCopiesAfterSetup);
+        Require(validatorCopies == validatorCopiesAfterSetup);
+    }
+
     struct ReentrantComparableValue
     {
         explicit ReentrantComparableValue(int value)
@@ -1754,6 +1855,7 @@ int main()
     TestValidation();
     TestValidatorInstallationAndExceptions();
     TestValidatorCanClearItselfDuringValidation();
+    TestSettingDoesNotCopyCallablesDuringDispatch();
     TestValidatorRejectsDefaultValue();
     TestSettingPreparesNotificationsBeforeMutation();
     TestMarkSavedPreservesBaselineWhenCopyFails();
