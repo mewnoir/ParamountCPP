@@ -190,7 +190,7 @@ Category definitions and their presentation metadata belong to an individual Reg
 
 A Registry may therefore maintain metadata for a category path independently of other Registries. The same Setting can participate in multiple Registry-specific category contexts without duplicating its value or callbacks. Automatically derived category paths remain usable without explicit category declarations or metadata.
 
-The exact API for defining and associating category metadata, ordering semantics, and the treatment of empty or otherwise unused categories remain open. Detailed validation rules for malformed identifiers, including empty segments and leading or trailing periods, and explicit category path syntax also remain open.
+The exact API for defining and associating category metadata, ordering semantics, and the treatment of empty or otherwise unused categories remain open. Automatic grouping requires a non-empty identifier whose period-delimited segments are all non-empty. Identifiers with a leading period, trailing period, or consecutive periods are invalid because they produce empty segments. A period by itself is invalid. Identifiers without periods remain valid and belong to the Registry root unless explicitly grouped. Invalid identifiers are rejected rather than silently normalized, trimmed, or repaired. These rules define structural validation only; character restrictions, whitespace policy, and case sensitivity remain separate identifier-design questions. Explicit category path syntax also remains open.
 
 ## 5. Value and Type Model
 
@@ -423,13 +423,14 @@ The following decisions have been reviewed and selected. They establish architec
 12. **Automatic category delimiter:** periods (`.`) separate identifier segments for automatic grouping. All segments before the final segment form the category path; the final segment identifies the Setting within that path. An identifier without a period derives no category path and remains at the Registry root unless explicitly grouped.
 13. **Optional category presentation metadata:** categories may optionally provide a display name, description, and ordering value. Automatically derived categories require no separate declaration or metadata. Category metadata is descriptive and does not alter category identity, Setting identifiers, or Setting values.
 14. **Registry-scoped category metadata:** category definitions and presentation metadata belong to an individual Registry, not to a Setting. A Setting registered in multiple Registries may therefore have different category presentation metadata in each Registry without duplicating its underlying state.
+15. **Strict identifier segment validation:** automatic grouping requires a non-empty identifier with no empty period-delimited segments. Leading periods, trailing periods, consecutive periods, and a period-only identifier are invalid. Identifiers without periods remain valid and belong to the Registry root unless explicitly grouped. Invalid identifiers are rejected without silent trimming, normalization, or repair. Character restrictions, whitespace policy, and case sensitivity remain separate decisions.
 
 ## 14. Open Design Decisions
 
 The following questions remain unresolved and should be addressed before substantial implementation:
 
 1. **Declaration API:** What is the ergonomic and safe public syntax for static declarations and instance-owned settings?
-2. **Category hierarchy and metadata semantics:** What validation rules apply to malformed identifiers, including empty segments and leading or trailing periods? What is the explicit category path syntax? What are the ordering semantics for Registry-scoped metadata? How are categories enumerated, and should empty categories exist independently of Settings?
+2. **Category hierarchy and metadata semantics:** What is the explicit category path syntax? What are the ordering semantics for Registry-scoped metadata? How are categories enumerated, and should empty categories exist independently of Settings?
 3. **Dynamic value representation:** How are runtime types and values represented?
 4. **Supported types:** Which built-in and user-defined types are supported initially?
 5. **Identifier rules:** Are identifiers case-sensitive, and what syntax is valid?
