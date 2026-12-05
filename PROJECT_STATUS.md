@@ -215,7 +215,9 @@ These are agreed architectural directions, not finalized public API signatures.
 - Kept normal Setting validation and change callback behavior active during restoration.
 - Documented that validator and callback exceptions propagate and may leave earlier entries, or the current callback-throwing Setting, mutated.
 - Deliberately omitted rollback and transactional guarantees because callbacks can perform irreversible external operations.
-- Added regression tests for successful restoration, structural preflight failures, duplicate entries, validation, and callback behavior.
+- Added regression tests for successful restoration, structural preflight failures, duplicate entries, validation, callback behavior, callback-driven registration replacement, and callback exceptions.
+- Snapshot entries are copied before restoration; registration identities are rechecked before each mutation to prevent callbacks from redirecting later entries to replacement Settings.
+- Added `SnapshotRestoreStatus::RegistrationChanged` with partial progress reporting when a callback removes or replaces a pending registration.
 
 ### Current Foundation Commits
 
