@@ -78,7 +78,7 @@ auto vsyncRegistration = registry.Register(ApplicationSettings::VSync);
 auto profileRegistration = registry.Register(preferences.ProfileName);
 ```
 
-The Setting must outlive every active Registration that refers to it. Declare the Setting before its Registry and declare Registration objects after the Registry when they are local variables. C++ destroys local variables in reverse declaration order, so the registrations are released before the Registry and Settings.
+The Setting must outlive every active Registration that refers to it and every in-flight operation using it. Declare the Setting before its Registry and declare Registration objects after the Registry when they are local variables. C++ destroys local variables in reverse declaration order, so the registrations are released before the Registry and Settings.
 
 A Setting may be registered with multiple Registries. Each Registry has its own identifier namespace and category metadata, while all Registries observe the same Setting value and callbacks.
 
