@@ -345,8 +345,9 @@ namespace Paramount
 
         void ValidateValue(const T& value) const
         {
-            if (m_Validator)
-                ValidateValue(m_Validator, value);
+            const Validator validator = m_Validator;
+            if (validator)
+                ValidateValue(validator, value);
         }
 
         T m_DefaultValue;
