@@ -431,17 +431,14 @@ The first implementation establishes a deliberately small public API. The follow
 
 ## 15. Recommended Design Review Sequence
 
-To keep the API focused, review the architecture in this order:
+The initial public API and its first consumer example are implemented. The following review sequence focuses on unresolved concerns and should not be interpreted as approval to add every candidate feature:
 
-1. Define representative usage scenarios for static declarations, instance-owned settings, and dynamic access.
-2. Design category identity, hierarchy, metadata, and the relationship between categories and setting identifiers.
-3. Decide the declaration API and static initialization strategy.
-4. Decide the type-erasure and supported-type model.
-5. Define modification, callback, and validation semantics.
-6. Define explicit application behavior.
-7. Define persistence enumeration and restoration.
-8. Define bulk operations, errors, and thread-safety guarantees.
-9. Derive public classes, templates, functions, and headers from the agreed behavior.
-10. Add API examples and focused tests before expanding implementation.
+1. Review safe static Setting declaration patterns, including function-local statics and cross-translation-unit initialization behavior.
+2. Validate the supported value-type contract, including copy-only types, equality behavior, and the cost and semantics of type erasure.
+3. Define consumer-owned validation and constraints only after identifying representative validation use cases.
+4. Design persistence enumeration and restoration while keeping serialization formats and storage backends outside the core library.
+5. Decide whether dirty-state tracking is needed and distinguish default-value comparison from last-persisted-value comparison.
+6. Define bulk restore behavior, error reporting, and interaction with change callbacks before adding bulk mutation APIs.
+7. Review API/ABI compatibility and release guarantees after the public surface has stabilized.
 
-The initial Setting, Registry, Registration, category, callback, and application APIs are implemented in the public umbrella header. Further API expansion should be driven by concrete consumer scenarios and tests.
+The Setting, Registry, Registration, category, callback, and application APIs are implemented. Future API expansion should be driven by concrete consumer scenarios, explicit design decisions, and focused regression tests.
