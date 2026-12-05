@@ -252,6 +252,7 @@ These are agreed architectural directions, not finalized public API signatures.
 - Retain the active validator through shared ownership during validation, so clearing or replacing it cannot destroy the callable currently executing.
 - Preserve active callback lifetimes when callbacks are removed or replaced during dispatch.
 - Add regression coverage proving that normal change dispatch, apply dispatch, and validation do not copy callable targets.
+- Verify that direct Registry Set and Apply operations finish after their callbacks unregister the current Setting, provided the Setting itself remains alive.
 - Clarify that a Setting must remain alive not only while Registrations are active, but also until every in-flight Registry operation and callback or validator dispatch using it has completed. Unregistration does not cancel an operation already in progress.
 
 ### Current Foundation Commits
