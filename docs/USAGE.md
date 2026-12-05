@@ -107,7 +107,9 @@ Dynamic reads return an empty `std::optional` when the identifier is missing or 
 
 Typed Registry reads also verify that the same registration remains active after copying the value. If a user-defined value copy operation unregisters or replaces that registration, `Registry::Get<T>()` returns an empty `std::optional` rather than returning a value captured from a registration that is no longer current. This does not extend the Setting's lifetime; the consumer must still honor the Setting lifetime contract.
 
-`Registry::Set` reports whether the identifier and value type were accepted. It returns `true` even when an equality-comparable Setting already contains the supplied value and no change notification is emitted. Once a Registry operation has resolved its Setting, unregistering that Setting from inside a callback does not cancel the in-flight operation. The operation completes normally unless user code throws, and the Setting must remain alive until it returns.
+`Registry::Set` reports whether the identifier and value type were accepted. It returns `true` even when an equality-comparable Setting already contains the supplied value and no change notification is emitted.
+
+Registry operations resolve a Setting before invoking its behavior. If that Setting unregisters itself during a change or apply callback, the current operation still completes unless user code throws. This applies to `Set`, `RestoreValue`, `RestoreSnapshot`, `Apply`, and `ApplyAll`. `MarkSaved` also completes if a user-defined value copy unregisters the Setting while its saved baseline is being prepared. Bulk operations still recheck registration identities before starting each later target, so removed or replaced registrations are not used for subsequent entries. In every case, the Setting must remain alive until the in-flight operation returns.
 
 ## Validate Values
 
