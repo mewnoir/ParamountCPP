@@ -614,6 +614,30 @@ namespace
         Require(!registry.Contains("registry.snapshot"));
     }
 
+    struct ReentrantCopyValue
+    {
+        explicit ReentrantCopyValue(int value)
+            : Value{ value }
+        {
+        }
+
+        ReentrantCopyValue(const ReentrantCopyValue& other)
+            : Value{ other.Value }
+        {
+            if (OnCopy)
+                OnCopy();
+        }
+
+        ReentrantCopyValue& operator=(const ReentrantCopyValue& other)
+        {
+            Value = other.Value;
+            return *this;
+        }
+
+        static inline std::function<void()> OnCopy;
+        int Value = 0;
+    };
+
     void TestRegistryMarkSavedFinishesAfterReentrantUnregistration()
     {
         Paramount::Setting<ReentrantCopyValue> value{
@@ -995,30 +1019,6 @@ namespace
         Require(!setting.HasValidator());
         Require(setting.Get() == 100);
     }
-
-    struct ReentrantCopyValue
-    {
-        explicit ReentrantCopyValue(int value)
-            : Value{ value }
-        {
-        }
-
-        ReentrantCopyValue(const ReentrantCopyValue& other)
-            : Value{ other.Value }
-        {
-            if (OnCopy)
-                OnCopy();
-        }
-
-        ReentrantCopyValue& operator=(const ReentrantCopyValue& other)
-        {
-            Value = other.Value;
-            return *this;
-        }
-
-        static inline std::function<void()> OnCopy;
-        int Value = 0;
-    };
 
     struct CopyTrackedChangeCallback
     {
