@@ -144,7 +144,7 @@ These are standard C++ declaration patterns. ParamountCPP should not add declara
 
 Consumers should avoid cross-translation-unit initialization dependencies between namespace-scope Settings and other global objects. In particular, constructing a Setting should not require accessing another dynamically initialized global object. A Registry should normally be created under explicit application ownership, such as in `main` or an application context, and Settings should be registered explicitly after both objects are available.
 
-Static storage duration does not eliminate destruction-order hazards. The consumer must ensure that each Setting outlives all active Registrations referring to it. Callbacks that capture references to shorter-lived objects must be removed before those objects are destroyed. A function-local static remains alive until program shutdown, but its destruction order relative to other static objects still depends on initialization order.
+Static storage duration does not eliminate destruction-order hazards. The consumer must ensure that each Setting outlives all active Registrations referring to it and all in-flight operations using it. Callbacks that capture references to shorter-lived objects must be removed before those objects are destroyed. A function-local static remains alive until program shutdown, but its destruction order relative to other static objects still depends on initialization order.
 
 Regardless of declaration pattern:
 
@@ -469,7 +469,7 @@ The following decisions have been reviewed and selected. They define the initial
 4. **RAII registration:** registration returns a non-copyable, movable Registration object. Destroying it unregisters its association.
 5. **Multiple Registries:** one Setting may be registered with multiple independent Registries simultaneously.
 6. **Registry-local uniqueness:** duplicate Setting registrations and duplicate identifiers are rejected within one Registry. Different Registries have independent identifier namespaces.
-7. **Explicit Setting lifetime contract:** the consumer must keep each Setting alive while any Registration referring to it remains active. Premature Setting destruction is unsupported.
+7. **Explicit Setting lifetime contract:** the consumer must keep each Setting alive while any Registration referring to it remains active and until every in-flight operation using it has completed. Premature Setting destruction is unsupported.
 8. **Shared Registry control state:** a Registry owns its internal control state; Registration objects retain weak references to it.
 9. **Registry invalidation:** destroying a Registry invalidates its remaining Registration objects. Their later destruction is harmless. They do not reactivate against future Registries.
 10. **Cleanup-only Registry destruction:** destroying a Registry does not invoke callbacks, apply settings, save values, or destroy Setting objects.
