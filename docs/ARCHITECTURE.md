@@ -210,21 +210,13 @@ Automatic grouping requires a non-empty identifier whose period-delimited segmen
 
 ## 5. Value and Type Model
 
-The initial type model should be intentionally conservative.
+The initial implementation accepts copy-constructible and copy-assignable value types. Runtime access uses `std::any` and requires an exact type match; no implicit conversion is performed. This permits application-defined copyable types without maintaining a closed built-in type list.
 
-Before implementation, define:
+A Setting exposes its value through typed access and can be read or written dynamically through its Registry. Dynamic reads return an empty optional for a missing identifier or type mismatch. Dynamic writes return false for a missing identifier or type mismatch.
 
-- Which built-in types are supported.
-- Whether user-defined types can be registered.
-- Whether containers such as vectors are supported directly or through user-defined types.
-- Whether values must be copyable.
-- How equality is determined for change detection.
-- Whether validation is part of a setting or a separate policy.
-- How invalid values and failed updates are represented.
+For equality-comparable values, assigning an equivalent value is a no-op and does not emit a change callback. For types without equality comparison, every accepted assignment is treated as a change. The initial implementation does not provide a separate validation policy; consumers validate before calling Set.
 
-A successful update should have a clearly defined point at which the stored value changes. A rejected update must leave the previous value intact.
-
-The API should distinguish a value being different from its previous value from an update request that writes an equivalent value. Whether equivalent writes emit notifications is an explicit policy decision.
+The value is updated before change callbacks are invoked. Callback execution is synchronous. Callback lists are snapshotted before invocation, so callback registration or removal during notification affects subsequent notifications. Callback exceptions propagate to the caller; the value remains modified and later callbacks in that notification are not invoked.
 
 ## 6. Modification, Application, and Persistence
 
@@ -236,14 +228,9 @@ Modification changes the value stored by ParamountCPP.
 
 A successful modification may produce a change notification. It must not implicitly apply application behavior or persist data.
 
-The callback contract must define:
+The initial callback contract is deliberately synchronous. Change callbacks receive the previous and current values and run after the stored value has changed. Apply callbacks receive a snapshot of the current value and run only when the consumer explicitly requests application. Change and apply callbacks are separate.
 
-- Whether notification happens before or after the stored value changes.
-- Whether callbacks receive old and new values.
-- Whether callbacks run synchronously.
-- What happens when a callback fails or throws.
-- Whether callbacks may modify settings recursively.
-- How callback registration and removal interact with an active notification.
+Callback lists are copied before invocation. Adding or removing callbacks during an invocation affects subsequent invocations, not the active snapshot. Re-entrant Setting modifications are permitted. Exceptions propagate to the caller; they do not roll back a successful value modification.
 
 ### 6.2 Application
 
@@ -253,7 +240,7 @@ The library may provide explicit apply operations and application callbacks, but
 
 Application must be explicitly requested by the consumer. It must not be conflated with modification or persistence.
 
-The design must decide whether application callbacks belong to individual settings, a registry-level apply pass, or both. It must also define ordering and partial-failure behavior for bulk application.
+Application callbacks belong to individual Settings. A Registry provides Apply(identifier) and ApplyAll() as explicit dispatch operations. ApplyAll processes identifiers in ordinal, case-sensitive order. It snapshots the identifiers and rechecks each registration before dispatch, so registrations removed by an earlier callback are skipped. An exception stops the bulk operation and propagates; settings applied earlier in the pass remain applied.
 
 ### 6.3 Persistence
 
@@ -318,21 +305,9 @@ Registry destruction is cleanup only. It must not invoke setting callbacks, appl
 
 Callbacks are integration points, not a substitute for a defined lifecycle.
 
-Before implementation, specify:
+Callbacks are owned by their Setting and are registered through movable numeric callback identifiers. Change and apply callbacks are stored separately. Invocation is synchronous and uses a snapshot of the callback list. Re-entrant modifications are permitted. Exceptions propagate and are not swallowed. Callbacks must not retain references to callback arguments beyond the invocation.
 
-- Callback ownership and storage.
-- Registration and unregistration behavior.
-- Whether callbacks are copied before invocation.
-- Whether callbacks can unregister themselves.
-- Whether callbacks can register other callbacks.
-- Re-entrancy rules.
-- Exception and error propagation.
-- Whether callback invocation is synchronous.
-- Thread-safety guarantees.
-
-No callback should retain an undocumented reference to a temporary value or an object whose lifetime is not guaranteed.
-
-The initial implementation should prefer a simple, documented execution model over implicit asynchronous behavior.
+The implementation is not internally synchronized. Callers must externally synchronize concurrent access and must preserve Setting lifetimes while callbacks or Registry operations can access them.
 
 ## 8. Bulk Operations and Change Tracking
 
@@ -368,24 +343,11 @@ Potential failure categories include:
 - Callback failure.
 - Unsupported value type.
 
-The public API should use a consistent error model. Whether that model uses result objects, error codes, exceptions, or a combination remains undecided.
-
-Do not silently ignore failures in operations where the consumer needs to know whether a setting was read, changed, applied, or restored.
+The initial API uses exceptions for invalid identifiers, invalid category paths, duplicate identifiers, and duplicate registrations. Dynamic lookup and mutation use explicit optional or boolean results for missing identifiers and type mismatches. Callback exceptions propagate unchanged. No implicit type conversion or fallback value is performed.
 
 ## 10. Thread Safety
 
-Thread-safety guarantees are not yet defined.
-
-The design must decide whether ParamountCPP is:
-
-- Single-threaded by contract.
-- Safe for concurrent reads but requires externally synchronized writes.
-- Internally synchronized for selected operations.
-- Fully synchronized, including callback execution.
-
-Thread safety must account for callbacks and object lifetime, not only value storage. The library should not claim thread safety merely because individual value operations use a mutex.
-
-A simple initial contract is preferable to broad guarantees that are difficult to uphold.
+The initial implementation provides no internal thread synchronization. Concurrent reads, writes, registration changes, callback changes, and destruction require external synchronization. This contract includes callback execution and object lifetime; the presence of shared Registry control state does not imply thread safety.
 
 ## 11. C++ and CMake Integration
 
@@ -443,27 +405,28 @@ The following decisions have been reviewed and selected. They establish architec
 16. **Category ordering:** Registry-scoped category metadata may provide an optional integer `Order`. Ordered categories appear first in ascending order; ties and unordered categories are resolved by ordinal, case-sensitive category-path comparison.
 17. **Hierarchical category enumeration:** category enumeration exposes a tree with direct Settings and child categories. Settings are not duplicated into ancestor categories. Root Settings are enumerated separately. Enumeration order is deterministic.
 18. **Explicit empty categories:** explicitly declared categories may exist without Settings until removed. Automatically derived categories exist only while required by registered Settings. Intermediate ancestors are represented as structural nodes and remain while needed by descendants or direct Settings.
-19. **Strict identifier segment validation:** automatic grouping requires a non-empty identifier with no empty period-delimited segments. Leading periods, trailing periods, consecutive periods, and a period-only identifier are invalid. Identifiers without periods remain valid and belong to the Registry root unless explicitly grouped. Invalid identifiers are rejected without silent trimming, normalization, or repair. Character restrictions, whitespace policy, and case sensitivity remain separate decisions.
+19. **Strict identifier segment validation:** automatic grouping requires a non-empty identifier with no empty period-delimited segments. Leading periods, trailing periods, consecutive periods, and a period-only identifier are invalid. Identifiers without periods remain valid and belong to the Registry root unless explicitly grouped. Invalid identifiers are rejected without silent trimming, normalization, or repair.
+20. **Identifier character set:** each identifier and category segment contains only ASCII letters, digits, underscores, or hyphens. Whitespace and all other characters are rejected.
+21. **Identifier case sensitivity:** identifiers and category paths are case-sensitive and compared ordinally. Values that differ only by letter case are distinct.
+22. **Initial dynamic value representation:** runtime values use `std::any` with exact type matching. Setting value types must be copy constructible and copy assignable.
+23. **Change notification:** equivalent writes are suppressed when the value type supports equality comparison. Change callbacks run synchronously after mutation and receive previous and current values.
+24. **Explicit application:** apply callbacks belong to Settings. Registry-level Apply and ApplyAll dispatch them explicitly; modification never applies a value automatically.
+25. **Category metadata management:** SetCategoryMetadata creates or updates an explicit category and its Registry-scoped metadata. RemoveCategory removes the explicit declaration; a category still required by registered Settings or descendants remains as a structural category.
+26. **Initial error model:** invalid paths and duplicate registrations throw std::invalid_argument. Dynamic missing-setting and type-mismatch operations report failure through optional or boolean return values.
+27. **Initial thread-safety contract:** the library is not internally synchronized. Concurrent use requires external synchronization.
 
 ## 14. Open Design Decisions
 
-The following questions remain unresolved and should be addressed before substantial implementation:
+The first implementation establishes a deliberately small public API. The following areas remain candidates for future design and expansion:
 
-1. **Declaration API:** What is the ergonomic and safe public syntax for static declarations and instance-owned settings?
-2. **Category hierarchy and metadata semantics:** What character restrictions, whitespace policy, and case-sensitivity rules apply to identifiers and category paths? What is the exact API for declaring, updating, and removing explicit categories and their metadata?
-3. **Dynamic value representation:** How are runtime types and values represented?
-4. **Supported types:** Which built-in and user-defined types are supported initially?
-5. **Identifier rules:** Are identifiers case-sensitive, and what syntax is valid?
-6. **Callbacks:** Are callbacks per Setting, per Registry, or both? What are their execution, re-entrancy, and error semantics?
-7. **Application:** Is apply performed per Setting, in bulk, or through both mechanisms?
-8. **Persistence access:** What is the smallest API that supports enumeration, typed reads, and restoration without imposing a format?
-9. **Validation:** How are constraints and rejected values represented?
-10. **Change tracking:** Is dirty-state tracking needed, and relative to which baseline?
-11. **Bulk operations:** Are they atomic, best-effort, or partially successful? How are results reported?
-12. **Thread safety:** What guarantees are realistic for the first release?
-13. **Error model:** How do public operations communicate failures?
-14. **Registration failure model:** How are duplicate registrations and other registration failures represented in the public API?
-15. **Static initialization:** How will static declarations avoid fragile cross-translation-unit initialization and destruction ordering?
+1. Persistence adapters and explicit serialization examples.
+2. Consumer-defined validation policies and constraints.
+3. Dirty-state tracking and saved-value baselines.
+4. Bulk restore semantics and structured partial-failure reporting.
+5. Additional category query and mutation conveniences.
+6. Optional thread-safe wrappers or synchronization policies.
+7. Static declaration conveniences that avoid cross-translation-unit initialization hazards.
+8. API/ABI stability and release compatibility guarantees.
 
 ## 15. Recommended Design Review Sequence
 
@@ -480,4 +443,4 @@ To keep the API focused, review the architecture in this order:
 9. Derive public classes, templates, functions, and headers from the agreed behavior.
 10. Add API examples and focused tests before expanding implementation.
 
-No substantial settings implementation should begin until the central ownership, access, and lifecycle decisions have been reviewed.
+The initial Setting, Registry, Registration, category, callback, and application APIs are implemented in the public umbrella header. Further API expansion should be driven by concrete consumer scenarios and tests.
