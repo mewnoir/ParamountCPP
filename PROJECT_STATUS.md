@@ -191,13 +191,13 @@ These are agreed architectural directions, not finalized public API signatures.
 
 ## Validation Status
 
-- Windows x64 Debug configure completed successfully with `cmake --preset x64-debug`.
-- The initial API implementation built successfully after correcting callback dispatch in `Setting<T>::Set()` and `Setting<T>::Apply()`.
-- The user confirmed the original CTest suite passed (1/1).
-- Installation completed successfully with `cmake --install out/build/x64-debug`.
-- The current delivery expands callback, Registration, Registry metadata, and bulk-application coverage, and adds a standalone installed-package consumer test.
-- The expanded suite and install-consumer integration test have not yet been compiled or executed locally.
-- Linux, macOS, and Release validation remain pending.
+- The user confirmed Windows x64 Debug configure and build succeeded.
+- The user confirmed both CTest tests passed locally: `ParamountCPPTests` and `ParamountCPPInstallConsumer`.
+- The user confirmed installation completed successfully to `out/install/x64-debug`.
+- GitHub Actions passed Windows x64 Debug, Linux Debug, and macOS Debug for the expanded behavioral and installed-consumer test suite.
+- A follow-up regression test now checks that copy-only value types satisfy the documented copy-constructible/copy-assignable contract through direct mutation, reset, dynamic mutation, and typed Registry reads.
+- CI validation of the copy-only regression test is in progress; the user has not yet pulled this follow-up change.
+- Release configurations have not yet been validated.
 
 ## Initial API Implementation
 
@@ -209,6 +209,7 @@ These are agreed architectural directions, not finalized public API signatures.
 - Added explicit apply callbacks, per-setting application, and deterministic Registry-wide application.
 - Added automatic and explicit category assignment, Registry-scoped category metadata, explicit empty categories, and hierarchical enumeration.
 - Added strict ASCII identifier/category validation and case-sensitive lookup.
+- Preserved support for copy-only value types while retaining non-throwing move optimizations when the value type supports them.
 - Added a dependency-free CTest executable covering typed and dynamic access, callback behavior, Registration lifetime and movement, category metadata isolation, and bulk application semantics.
 - Added a standalone installed-package consumer example covering namespace-scope and instance-owned Settings.
 - Added a CTest integration test that installs the current build, configures the example through `find_package`, builds it, and runs it.
@@ -217,17 +218,16 @@ These are agreed architectural directions, not finalized public API signatures.
 
 ## Current Phase and Immediate Next Steps
 
-Current phase: initial API hardening and consumer validation. The first Setting, Registry, Registration, callback, explicit application, dynamic access, and category APIs are implemented. The initial Windows x64 Debug build and original CTest suite have passed.
+Current phase: API hardening and consumer validation. The initial Setting, Registry, Registration, callback, explicit application, dynamic access, and category APIs are implemented. The expanded Debug test suite and installed-package consumer have passed locally on Windows and in GitHub Actions on Windows, Linux, and macOS.
 
-The current delivery expands behavioral tests, adds a standalone example that consumes the installed package, and makes that install-consumer check part of CTest. The expanded implementation has not yet been compiled or executed locally.
+A follow-up type-contract audit found that the implementation's declared copyable-value requirement was stricter than some of its internal move operations allowed. The current change adds copy-only value support and a regression test without expanding the public API.
 
 Immediate next steps:
-1. Pull the completed API-hardening block and run Windows x64 Debug configure, build, and CTest.
-2. Fix any compiler, test, or package-consumer failures found during that validation.
-3. Validate Release and at least one non-Windows compiler.
-4. Use real consumer scenarios to decide whether validation policies, dirty-state tracking, or persistence adapters are justified before expanding the public API.
-
-Remaining work includes cross-platform and Release validation, further API review based on consumer use, and release/license preparation.
+1. Complete CI validation for the copy-only regression test.
+2. Have the user pull and validate the follow-up change on Windows x64 Debug.
+3. Add Release configurations to automated validation and run the Windows Release preset.
+4. Review static Setting declaration patterns and cross-translation-unit initialization safety before considering declaration conveniences.
+5. Use concrete consumer scenarios to decide whether validation policies, dirty-state tracking, or persistence adapters are justified.
 
 ## Continuity Instructions
 
