@@ -206,7 +206,7 @@ Explicit categories may exist without any Settings and remain enumerable until e
 
 
 
-Automatic grouping requires a non-empty identifier whose period-delimited segments are all non-empty. Identifiers with a leading period, trailing period, or consecutive periods are invalid because they produce empty segments. A period by itself is invalid. Identifiers without periods remain valid and belong to the Registry root unless explicitly grouped. Invalid identifiers are rejected rather than silently normalized, trimmed, or repaired. These rules define structural validation only; character restrictions, whitespace policy, and case sensitivity remain separate identifier-design questions.
+Automatic grouping requires a non-empty identifier whose period-delimited segments are all non-empty. Identifiers with a leading period, trailing period, or consecutive periods are invalid because they produce empty segments. A period by itself is invalid. Identifiers without periods remain valid and belong to the Registry root unless explicitly grouped. Invalid identifiers are rejected rather than silently normalized, trimmed, or repaired. Each segment accepts only ASCII letters, digits, underscores, and hyphens. Whitespace and other characters are rejected. Identifier and category comparisons are ordinal and case-sensitive.
 
 ## 5. Value and Type Model
 
@@ -313,11 +313,12 @@ The implementation is not internally synchronized. Callers must externally synch
 
 Bulk operations may be useful for loading, resetting, applying, or saving multiple settings.
 
-Their semantics must be designed explicitly:
+Their semantics must be designed explicitly. The initial ApplyAll operation already has a defined contract: it snapshots identifier and registration-identity pairs, dispatches in ordinal identifier order, skips removed or replaced registrations, excludes newly registered entries from the active pass, and stops when a callback throws. Earlier applications are not rolled back.
+
+Other bulk operations, particularly future bulk restore and reset operations, still require decisions:
 
 - Is the operation atomic, best-effort, or partially successful?
-- Are notifications emitted per setting or as one batch?
-- Is callback ordering deterministic?
+- Are change notifications emitted per Setting or as one batch?
 - Can validation reject individual entries?
 - Can a consumer inspect all failures?
 - Does a bulk restore apply values immediately, or only update stored values?
