@@ -242,17 +242,16 @@ These are agreed architectural directions, not finalized public API signatures.
 - Documented the validator contract and demonstrated rejected dynamic mutation in the installed-package consumer example.
 - Added a CTest integration test that installs the current build, configures the example through `find_package`, builds it, and runs it.
 - Added a GitHub Actions build-and-test matrix for Windows, Linux, and macOS Debug configurations.
-- The user has confirmed that Windows x64 Debug and Release configure/build succeeded and both CTest tests passed in each configuration. The user also confirmed that Debug installation succeeded. The latest Setting validation changes are awaiting CI and local validation.
+- The user has confirmed that Windows x64 Debug and Release configure/build succeeded and both CTest tests passed in each configuration. The user also confirmed that Debug installation succeeded. The Setting validation and Registry snapshot/restoration implementations passed local Windows x64 Debug and Release validation. Per-Setting dirty-state tracking passed all six CI configurations; Registry dirty-state enumeration and per-identifier baseline updates also passed all six CI configurations and are awaiting local Windows validation.
 
 ## Current Phase and Immediate Next Steps
 
 Current phase: API hardening and consumer validation. The Setting, Registry, Registration, callback, explicit application, dynamic access, category, and optional Setting-owned validation APIs are implemented. The Setting validation and Registry snapshot/restoration implementations passed local Windows x64 Debug and Release validation, including both CTest tests. Per-Setting dirty-state tracking passed the six-configuration GitHub Actions matrix. Registry dirty-state enumeration and per-identifier baseline updates are implemented in the current unvalidated change set.
 
 Immediate next steps:
-1. Run the full Debug and Release CI matrix for the Setting validation implementation.
-2. Have the user pull and validate the complete validation block on Windows x64 Debug and Release.
-3. Validate per-Setting and Registry dirty-state APIs with local Windows Debug and Release builds.
-4. Review bulk restore semantics using concrete consumer scenarios, including validation failures, callback exceptions, and rollback guarantees.
+1. Have the user pull and validate the current dirty-state API block on Windows x64 Debug and Release.
+2. Review bulk restore semantics using concrete consumer scenarios, including validation failures, callback exceptions, and rollback guarantees.
+3. Decide whether the consumer-facing restoration contract needs a separate transactional API.
 
 ## Continuity Instructions
 

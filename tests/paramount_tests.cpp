@@ -1202,6 +1202,7 @@ namespace
         Require(!registry.MarkSaved("graphics.missing"));
         Require(callbackCount == 1);
     }
+
     void TestNonComparableValueAssignments()
     {
         Paramount::Setting<NonComparableValue> value{

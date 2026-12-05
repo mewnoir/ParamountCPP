@@ -233,9 +233,12 @@ for (const auto& state : registry.GetDirtyStates())
     }
 }
 
-if (SaveConfiguration(registry.GetSnapshot()))
+const auto dirtyStates = registry.GetDirtyStates();
+const Paramount::RegistrySnapshot snapshot = registry.GetSnapshot();
+
+if (SaveConfiguration(snapshot))
 {
-    for (const auto& state : registry.GetDirtyStates())
+    for (const auto& state : dirtyStates)
     {
         if (state.IsDirty.value_or(false))
             registry.MarkSaved(state.Identifier);
