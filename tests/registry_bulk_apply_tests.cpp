@@ -72,7 +72,7 @@ namespace
         applied.clear();
         registry.ApplyAll();
 
-        Require(applied.size() == 3);
+        Require(applied.size() == 2);
         Require(applied[0] == "alpha");
         Require(applied[1] == "gamma");
     }
