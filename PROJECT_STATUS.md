@@ -191,6 +191,17 @@ These are agreed architectural directions, not finalized public API signatures.
 - Added tests for deterministic enumeration, restoration across compatible Registries, missing identifiers, type mismatches, validator enforcement, callback behavior, and copy-only value types.
 - Updated the installed-package example to capture and restore a snapshot without introducing a serialization dependency.
 
+### Per-Setting Dirty-State Tracking
+
+- Added `Setting<T>::IsModified()` for comparing the current value with its default value when the value type supports equality comparison.
+- Added `Setting<T>::IsDirty()` for comparing the current value with its explicitly maintained saved-value baseline.
+- Added `Setting<T>::MarkSaved()` to advance the saved-value baseline without changing the current value or invoking callbacks.
+- Initialized the saved-value baseline from the Setting's default value.
+- Kept default-relative modification and saved-baseline-relative dirtiness independent.
+- Kept snapshot capture, snapshot restoration, reset, and apply operations from implicitly advancing the saved baseline.
+- Kept `MarkSaved()` available for copy-only and non-equality-comparable value types; equality-based queries are constrained to equality-comparable types.
+- Added regression tests covering baseline transitions, reset behavior, independent default/saved comparisons, validator rejection, callback behavior, and copy-only values.
+
 ### Current Foundation Commits
 
 - Initial foundation: `0e28535da3c5e651add4fd45f1608eb0ed52b1cc` (`Set up the initial cross-platform library structure`).
@@ -236,8 +247,9 @@ Current phase: API hardening and consumer validation. The Setting, Registry, Reg
 Immediate next steps:
 1. Run the full Debug and Release CI matrix for the Setting validation implementation.
 2. Have the user pull and validate the complete validation block on Windows x64 Debug and Release.
-3. Design persistence enumeration and restoration without introducing a serialization dependency.
-4. Review dirty-state semantics and bulk restore behavior using concrete consumer scenarios.
+3. Validate per-Setting dirty-state tracking with local Windows Debug and Release builds.
+4. Evaluate whether Registry-wide dirty enumeration and bulk saved-baseline updates are needed for consumer persistence workflows.
+5. Review bulk restore semantics using concrete consumer scenarios.
 
 ## Continuity Instructions
 

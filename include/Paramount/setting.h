@@ -125,14 +125,16 @@ namespace Paramount
         Setting(std::string identifier, T defaultValue)
             : SettingBase{ std::move(identifier) },
               m_DefaultValue{ std::move_if_noexcept(defaultValue) },
-              m_Value{ m_DefaultValue }
+              m_Value{ m_DefaultValue },
+              m_SavedValue{ m_DefaultValue }
         {
         }
 
         Setting(std::string identifier, T defaultValue, std::string categoryPath)
             : SettingBase{ std::move(identifier), std::move(categoryPath) },
               m_DefaultValue{ std::move_if_noexcept(defaultValue) },
-              m_Value{ m_DefaultValue }
+              m_Value{ m_DefaultValue },
+              m_SavedValue{ m_DefaultValue }
         {
         }
 
@@ -144,6 +146,23 @@ namespace Paramount
         const T& GetDefault() const noexcept
         {
             return m_DefaultValue;
+        }
+
+        bool IsModified() const
+            requires Detail::EqualityComparable<T>
+        {
+            return !(m_Value == m_DefaultValue);
+        }
+
+        bool IsDirty() const
+            requires Detail::EqualityComparable<T>
+        {
+            return !(m_Value == m_SavedValue);
+        }
+
+        void MarkSaved()
+        {
+            m_SavedValue = m_Value;
         }
 
         void SetValidator(Validator validator)
@@ -302,6 +321,7 @@ namespace Paramount
 
         T m_DefaultValue;
         T m_Value;
+        T m_SavedValue;
         std::uint64_t m_NextCallbackId = 1;
         std::vector<std::pair<std::uint64_t, ChangeCallback>> m_Callbacks;
         std::vector<std::pair<std::uint64_t, ApplyCallback>> m_ApplyCallbacks;

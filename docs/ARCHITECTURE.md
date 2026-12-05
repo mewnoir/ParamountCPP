@@ -182,7 +182,21 @@ A snapshot entry can be restored individually into any Registry that contains th
 
 Individual restoration is not transactional. A consumer that restores several entries controls iteration, error handling, and any desired rollback strategy. Restoration does not invoke apply callbacks, save data, or update a saved-value baseline.
 
-### 4.6 Categories and Grouping
+### 4.6 Modification and Saved-State Tracking
+
+A Setting distinguishes modification relative to its default value from dirtiness relative to its last explicitly saved value.
+
+- `IsModified()` compares the current value with the default value.
+- `IsDirty()` compares the current value with the saved-value baseline.
+- `MarkSaved()` copies the current value into that baseline.
+
+The saved-value baseline is initialized from the default value. It changes only when the consumer explicitly calls `MarkSaved()`; setting a value, resetting it, restoring a snapshot, or applying a Setting does not advance the baseline.
+
+The two queries require equality-comparable value types. This avoids inventing an unreliable equality policy for non-comparable values. `MarkSaved()` remains available for every supported value type.
+
+The consumer should call `MarkSaved()` only after successfully persisting the corresponding value. ParamountCPP does not infer successful persistence from snapshot creation or application. Saved-state tracking is per Setting; a consumer that persists a Registry is responsible for marking the relevant Settings saved after the persistence operation succeeds.
+
+### 4.7 Categories and Grouping
 
 Settings should support logical categories and nested grouping so consumers can organize configuration interfaces and serialize values into hierarchical structures.
 
@@ -460,6 +474,7 @@ The following decisions have been reviewed and selected. They define the initial
 27. **Initial thread-safety contract:** the library is not internally synchronized. Concurrent use requires external synchronization.
 28. **Setting-owned validation:** each Setting may hold one optional validator shared by typed and dynamic mutation. The validator returns an optional error message; rejection throws std::invalid_argument before mutation or change notification. Installing a validator checks the current and default values, and clearing it restores unrestricted assignment. Registry does not own or override validation policy.
 29. **Registry snapshots:** a Registry can capture a deterministic, identifier-ordered copy of its registered Setting values in a format-independent snapshot. Individual snapshot entries can be restored through the normal Setting mutation path, preserving exact type matching, validation, and change callbacks. Snapshot restoration does not apply values, persist data, or provide multi-entry transaction guarantees.
+30. **Saved-state tracking:** each Setting maintains a saved-value baseline initialized from its default value. Equality-comparable values expose separate default-relative modification and saved-baseline-relative dirty queries. Consumers explicitly advance the baseline with `MarkSaved()` after successful persistence. Snapshot capture and restoration do not change this baseline.
 
 ## 14. Open Design Decisions
 
@@ -467,7 +482,7 @@ The first implementation establishes a deliberately small public API. The follow
 
 1. Consumer-owned persistence adapters and explicit serialization examples.
 2. Cross-setting validation and transactional multi-setting constraints.
-3. Dirty-state tracking and saved-value baselines.
+3. Registry-wide dirty enumeration and bulk saved-baseline updates, if consumer use cases justify them.
 4. A higher-level bulk restore API with structured partial-failure reporting, if consumer use cases justify it.
 5. Additional category query and mutation conveniences.
 6. Optional thread-safe wrappers or synchronization policies.
@@ -479,7 +494,7 @@ The first implementation establishes a deliberately small public API. The follow
 The initial public API and its first consumer example are implemented. The following review sequence focuses on unresolved concerns and should not be interpreted as approval to add every candidate feature:
 
 1. Validate the snapshot and individual restoration API through consumer examples and local builds while keeping serialization formats and storage backends outside the core library.
-2. Decide whether dirty-state tracking is needed and distinguish default-value comparison from last-persisted-value comparison.
+2. Validate per-Setting dirty-state tracking and explicit saved-baseline updates through consumer persistence examples.
 3. Evaluate whether consumers need a higher-level bulk restore API beyond explicit iteration over snapshot entries.
 4. Review API/ABI compatibility and release guarantees after the public surface has stabilized.
 

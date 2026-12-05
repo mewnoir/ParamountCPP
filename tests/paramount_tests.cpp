@@ -1039,6 +1039,106 @@ namespace
         Require(setting.Get().Value == 25);
     }
 
+
+    void TestDirtyStateTracking()
+    {
+        Paramount::Setting<int> value{ "graphics.width", 1280 };
+
+        Require(!value.IsModified());
+        Require(!value.IsDirty());
+
+        Require(value.Set(1920));
+        Require(value.IsModified());
+        Require(value.IsDirty());
+
+        value.MarkSaved();
+        Require(value.IsModified());
+        Require(!value.IsDirty());
+
+        Require(value.Set(2560));
+        Require(value.IsModified());
+        Require(value.IsDirty());
+
+        Require(value.Set(1920));
+        Require(value.IsModified());
+        Require(!value.IsDirty());
+
+        Require(value.Reset());
+        Require(!value.IsModified());
+        Require(value.IsDirty());
+
+        value.MarkSaved();
+        Require(!value.IsModified());
+        Require(!value.IsDirty());
+    }
+
+    void TestDirtyStateIsIndependentFromDefaultValue()
+    {
+        Paramount::Setting<int> value{ "audio.volume", 50 };
+
+        Require(value.Set(75));
+        value.MarkSaved();
+
+        Require(value.GetDefault() == 50);
+        Require(value.Get() == 75);
+        Require(value.IsModified());
+        Require(!value.IsDirty());
+
+        Require(value.Reset());
+        Require(!value.IsModified());
+        Require(value.IsDirty());
+    }
+
+    void TestDirtyStateWithCallbacksAndValidation()
+    {
+        Paramount::Setting<int> value{ "window.width", 1280 };
+        int changeCount = 0;
+
+        value.AddOnChanged(
+            [&](const int&, const int&)
+            {
+                ++changeCount;
+            }
+        );
+
+        value.SetValidator(
+            [](const int& candidate) -> std::optional<std::string>
+            {
+                if (candidate < 640 || candidate > 7680)
+                    return "Window width is outside the supported range.";
+
+                return std::nullopt;
+            }
+        );
+
+        Require(value.Set(1920));
+        Require(value.IsDirty());
+        Require(changeCount == 1);
+
+        RequireThrows([&] { value.Set(320); });
+        Require(value.Get() == 1920);
+        Require(value.IsDirty());
+        Require(changeCount == 1);
+
+        value.MarkSaved();
+        Require(!value.IsDirty());
+        Require(changeCount == 1);
+    }
+
+    void TestMarkSavedSupportsCopyOnlyValues()
+    {
+        CopyOnlyValue defaultValue{ 10 };
+        Paramount::Setting<CopyOnlyValue> value{
+            "custom.copy_only_saved",
+            defaultValue
+        };
+
+        CopyOnlyValue updatedValue{ 20 };
+        Require(value.Set(updatedValue));
+        value.MarkSaved();
+        Require(value.Get().Value == 20);
+    }
+
     void TestNonComparableValueAssignments()
     {
         Paramount::Setting<NonComparableValue> value{
@@ -1091,6 +1191,10 @@ int main()
     TestSnapshotRestorationFailures();
     TestSnapshotRestorationUsesValidationAndCallbacks();
     TestSnapshotSupportsCopyOnlyValues();
+    TestDirtyStateTracking();
+    TestDirtyStateIsIndependentFromDefaultValue();
+    TestDirtyStateWithCallbacksAndValidation();
+    TestMarkSavedSupportsCopyOnlyValues();
     TestNonComparableValueAssignments();
     return 0;
 }

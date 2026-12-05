@@ -191,6 +191,31 @@ for (const auto& entry : snapshot.Entries)
 
 Restoration does not apply settings, save data, or update a saved-value baseline. A loop over snapshot entries is consumer-controlled and is not transactional: earlier entries remain restored if a later entry fails.
 
+## Modification and Saved-State Tracking
+
+A Setting exposes two different comparisons when its value type supports equality:
+
+- `IsModified()` compares the current value with the Setting's default value.
+- `IsDirty()` compares the current value with the last value explicitly marked as saved.
+
+The saved baseline starts as a copy of the default value. It can be advanced after the consumer has successfully persisted the current state:
+
+```cpp
+if (ApplicationSettings::WindowWidth.IsDirty())
+{
+    const Paramount::RegistrySnapshot snapshot = registry.GetSnapshot();
+
+    if (SaveConfiguration(snapshot))
+        ApplicationSettings::WindowWidth.MarkSaved();
+}
+```
+
+`SaveConfiguration` above represents consumer-owned persistence code, not a ParamountCPP function. Call `MarkSaved()` only after the consumer has successfully saved the relevant value. Marking a Setting as saved does not serialize, apply, or modify its current value and does not invoke callbacks.
+
+The two queries are intentionally independent. A Setting may differ from its default while being clean because that value was saved. Conversely, resetting a Setting to its default may make it unmodified but dirty if the saved value was different.
+
+Dirty and modified queries are available only when the value type supports equality comparison. `MarkSaved()` is available for every supported Setting value type, including copy-only and non-equality-comparable types.
+
 ## Persistence Boundary
 
 ParamountCPP does not read or write configuration files. A consumer serializes `RegistrySnapshot` entries using its chosen format and storage system. The snapshot is a transport-neutral value container, not a serialization format or a persistent storage contract.
