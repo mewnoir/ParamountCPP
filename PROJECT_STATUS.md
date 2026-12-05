@@ -212,9 +212,12 @@ These are agreed architectural directions, not finalized public API signatures.
 - Preserved support for copy-only value types while retaining non-throwing move optimizations when the value type supports them.
 - Added a dependency-free CTest executable covering typed and dynamic access, callback behavior, Registration lifetime and movement, category metadata isolation, and bulk application semantics.
 - Added a standalone installed-package consumer example covering namespace-scope, function-local static accessor, and instance-owned Settings.
+- Added optional Setting-owned validation with a shared typed/dynamic enforcement path, explicit rejection messages, and pre-installation validation of current/default values.
+- Added regression coverage for accepted/rejected values, Registry mutation, reset, validator installation failures, validator exceptions, and validator removal.
+- Documented the validator contract and demonstrated rejected dynamic mutation in the installed-package consumer example.
 - Added a CTest integration test that installs the current build, configures the example through `find_package`, builds it, and runs it.
 - Added a GitHub Actions build-and-test matrix for Windows, Linux, and macOS Debug configurations.
-- The initial implementation has passed the user's Windows x64 Debug build and original CTest suite. The expanded test suite is awaiting local validation.
+- The user has confirmed that Windows x64 Debug and Release configure/build succeeded and both CTest tests passed in each configuration. The user also confirmed that Debug installation succeeded. The latest Setting validation changes are awaiting CI and local validation.
 
 ## Current Phase and Immediate Next Steps
 
@@ -223,11 +226,10 @@ Current phase: API hardening and consumer validation. The initial Setting, Regis
 A follow-up type-contract audit found that the implementation's declared copyable-value requirement was stricter than some of its internal move operations allowed. The current change adds copy-only value support and a regression test without expanding the public API.
 
 Immediate next steps:
-1. Complete CI validation for the copy-only regression test.
-2. Have the user pull and validate the follow-up change on Windows x64 Debug.
-3. Add Release configurations to automated validation and run the Windows Release preset.
-4. Define consumer-owned validation and constraints using representative application scenarios.
-5. Use concrete consumer scenarios to decide whether validation policies, dirty-state tracking, or persistence adapters are justified.
+1. Run the full Debug and Release CI matrix for the Setting validation implementation.
+2. Have the user pull and validate the complete validation block on Windows x64 Debug and Release.
+3. Design persistence enumeration and restoration without introducing a serialization dependency.
+4. Review dirty-state semantics and bulk restore behavior using concrete consumer scenarios.
 
 ## Continuity Instructions
 
