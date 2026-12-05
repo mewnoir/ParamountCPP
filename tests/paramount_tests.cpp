@@ -549,10 +549,14 @@ namespace
     {
         Paramount::Setting<int> changedValue{ "registry.changed", 1 };
         Paramount::Setting<int> appliedValue{ "registry.applied", 2 };
+        Paramount::Setting<int> restoredValue{ "registry.restored", 3 };
+        Paramount::Setting<int> snapshotValue{ "registry.snapshot", 4 };
         Paramount::Registry registry;
 
         auto changedRegistration = registry.Register(changedValue);
         auto appliedRegistration = registry.Register(appliedValue);
+        auto restoredRegistration = registry.Register(restoredValue);
+        auto snapshotRegistration = registry.Register(snapshotValue);
 
         changedValue.AddOnChanged(
             [&](const int&, const int&)
@@ -566,6 +570,18 @@ namespace
                 appliedRegistration.Reset();
             }
         );
+        restoredValue.AddOnChanged(
+            [&](const int&, const int&)
+            {
+                restoredRegistration.Reset();
+            }
+        );
+        snapshotValue.AddOnChanged(
+            [&](const int&, const int&)
+            {
+                snapshotRegistration.Reset();
+            }
+        );
 
         Require(registry.Set("registry.changed", std::any{ 10 }));
         Require(changedValue.Get() == 10);
@@ -573,6 +589,52 @@ namespace
 
         Require(registry.Apply("registry.applied"));
         Require(!registry.Contains("registry.applied"));
+
+        const Paramount::SettingSnapshotEntry restoredEntry{
+            "registry.restored",
+            std::any{ 30 }
+        };
+
+        Require(registry.RestoreValue(restoredEntry));
+        Require(restoredValue.Get() == 30);
+        Require(!registry.Contains("registry.restored"));
+
+        Paramount::RegistrySnapshot snapshot;
+        snapshot.Entries.push_back(
+            Paramount::SettingSnapshotEntry{
+                "registry.snapshot",
+                std::any{ 40 }
+            }
+        );
+
+        const Paramount::SnapshotRestoreResult restoreResult = registry.RestoreSnapshot(snapshot);
+        Require(restoreResult.Succeeded());
+        Require(restoreResult.RestoredCount == 1);
+        Require(snapshotValue.Get() == 40);
+        Require(!registry.Contains("registry.snapshot"));
+    }
+
+    void TestRegistryMarkSavedFinishesAfterReentrantUnregistration()
+    {
+        Paramount::Setting<ReentrantCopyValue> value{
+            "registry.saved",
+            ReentrantCopyValue{ 1 }
+        };
+        Paramount::Registry registry;
+        auto registration = registry.Register(value);
+
+        Require(value.Set(ReentrantCopyValue{ 2 }));
+
+        ReentrantCopyValue::OnCopy = [&registration]
+        {
+            registration.Reset();
+        };
+
+        Require(registry.MarkSaved("registry.saved"));
+        ReentrantCopyValue::OnCopy = nullptr;
+
+        Require(!registry.Contains("registry.saved"));
+        Require(value.Get().Value == 2);
     }
 
     void TestBulkApplicationOrder()
@@ -1878,6 +1940,7 @@ int main()
     TestCategoryMetadataIsRegistryScoped();
     TestExplicitApplication();
     TestRegistryOperationsFinishAfterReentrantUnregistration();
+    TestRegistryMarkSavedFinishesAfterReentrantUnregistration();
     TestBulkApplicationOrder();
     TestBulkApplicationAfterUnregistration();
     TestBulkApplicationStopsAfterException();
