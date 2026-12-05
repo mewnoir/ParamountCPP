@@ -219,6 +219,14 @@ These are agreed architectural directions, not finalized public API signatures.
 - Snapshot entries are copied before restoration; registration identities are rechecked before each mutation to prevent callbacks from redirecting later entries to replacement Settings.
 - Added `SnapshotRestoreStatus::RegistrationChanged` with partial progress reporting when a callback removes or replaces a pending registration.
 
+### Setting Mutation Exception Safety
+
+- Changed `Setting<T>::Set()` to prepare the previous value, candidate callback value, and callback-list snapshot before assigning the stored value.
+- Exceptions during notification preparation now leave the stored value unchanged and do not emit change callbacks.
+- Preserved the existing contract that callback exceptions propagate after the value has changed.
+- Documented that the exception guarantee of a user-defined value assignment operator remains the responsibility of that value type.
+- Added a regression test using a value type whose copy constructor throws during notification preparation.
+
 ### Current Foundation Commits
 
 - Initial foundation: `0e28535da3c5e651add4fd45f1608eb0ed52b1cc` (`Set up the initial cross-platform library structure`).
@@ -259,12 +267,12 @@ These are agreed architectural directions, not finalized public API signatures.
 
 ## Current Phase and Immediate Next Steps
 
-Current phase: API hardening and consumer validation. The Setting, Registry, Registration, callback, explicit application, dynamic access, category, and optional Setting-owned validation APIs are implemented. The Setting validation and Registry snapshot/restoration implementations passed local Windows x64 Debug and Release validation, including both CTest tests. Per-Setting dirty-state tracking passed the six-configuration GitHub Actions matrix. Registry dirty-state enumeration and per-identifier baseline updates are implemented in the current unvalidated change set.
+Current phase: API hardening and consumer validation. The Setting, Registry, Registration, callback, explicit application, dynamic access, category, validation, snapshot restoration, and dirty-state APIs are implemented. The latest bulk snapshot restoration and callback-reentrancy hardening passed all six CI configurations. Setting mutation now prepares callback arguments and callback snapshots before changing the stored value; the new exception-safety regression test is awaiting CI.
 
 Immediate next steps:
-1. Validate bulk snapshot restoration on Windows x64 Debug and Release.
-2. Review the public API for consistency, exception guarantees, and install-consumer coverage.
-3. Consider remaining lifecycle and callback edge cases before declaring the initial API foundation stable.
+1. Complete CI validation of Setting mutation exception safety.
+2. Validate the accumulated API-hardening changes on Windows x64 Debug and Release.
+3. Continue reviewing Registry and Registration lifecycle edge cases before declaring the initial API foundation stable.
 
 ## Continuity Instructions
 
