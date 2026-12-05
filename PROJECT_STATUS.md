@@ -269,7 +269,7 @@ These are agreed architectural directions, not finalized public API signatures.
 
 ## Current Phase and Immediate Next Steps
 
-Current phase: API hardening and consumer validation. The Setting, Registry, Registration, callback, explicit application, dynamic access, category, validation, snapshot restoration, and dirty-state APIs are implemented. Snapshot restoration reentrancy hardening passed all six CI configurations. Setting mutation now prepares callback arguments before assigning the value, and `MarkSaved()` commits a replacement baseline only after its copy succeeds. The latest regression tests and documentation updates are awaiting CI.
+Current phase: API hardening and consumer validation. The Setting, Registry, Registration, callback, explicit application, dynamic access, category, validation, snapshot restoration, and dirty-state APIs are implemented. Snapshot restoration reentrancy hardening passed all six CI configurations. Setting mutation now prepares callback arguments before assigning the value, and `MarkSaved()` commits a replacement baseline only after its copy succeeds. The latest implementation commit `c80965b3737ad3c5cce394373373379abc2c6310` passed all six CI configurations. The implementation includes regression coverage for notification-preparation failures and saved-baseline copy failures.
 
 Immediate next steps:
 1. Complete CI validation of Setting mutation and saved-baseline exception safety.
