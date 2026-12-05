@@ -207,12 +207,13 @@ namespace Paramount
             }
 
             T previousValue = m_Value;
+            T currentValue = value;
+            const auto callbacks = m_Callbacks;
+
             if constexpr (std::is_nothrow_move_assignable_v<T>)
                 m_Value = std::move(value);
             else
                 m_Value = value;
-            const T currentValue = m_Value;
-            const auto callbacks = m_Callbacks;
 
             for (const auto& callback : callbacks)
                 callback.second(previousValue, currentValue);
