@@ -1,11 +1,12 @@
 #include <Paramount/paramount.h>
 
 #include <any>
-#include <any>
+#include <cstdint>
 #include <stdexcept>
 #include <string>
-#include <stdexcept>
+#include <type_traits>
 #include <utility>
+#include <vector>
 
 namespace
 {
@@ -15,6 +16,40 @@ namespace
             throw std::runtime_error{ "A ParamountCPP test assertion failed." };
     }
 
+    template <typename Function>
+    void RequireThrows(Function&& function)
+    {
+        bool threw = false;
+
+        try
+        {
+            function();
+        }
+        catch (const std::exception&)
+        {
+            threw = true;
+        }
+
+        Require(threw);
+    }
+
+    const Paramount::CategoryNode* FindCategory(
+        const std::vector<Paramount::CategoryNode>& categories,
+        const std::string& path
+    )
+    {
+        for (const auto& category : categories)
+        {
+            if (category.Path == path)
+                return &category;
+
+            if (const auto* child = FindCategory(category.Children, path))
+                return child;
+        }
+
+        return nullptr;
+    }
+
     void TestTypedAndDynamicAccess()
     {
         Paramount::Setting<int> width{ "graphics.display.width", 1280 };
@@ -22,10 +57,15 @@ namespace
         auto registration = registry.Register(width);
 
         Require(width.Get() == 1280);
+        Require(width.GetDefault() == 1280);
+        Require(registry.Contains("graphics.display.width"));
         Require(registry.Get<int>("graphics.display.width") == 1280);
         Require(!registry.Get<float>("graphics.display.width"));
+        Require(!registry.Get<int>("graphics.display.missing"));
+
         Require(registry.Set("graphics.display.width", std::any{ 1920 }));
         Require(width.Get() == 1920);
+        Require(registry.Set("graphics.display.width", std::any{ 1920 }));
         Require(!registry.Set("graphics.display.width", std::any{ std::string{ "wide" } }));
         Require(!registry.Set("graphics.display.missing", std::any{ 1 }));
     }
@@ -58,6 +98,227 @@ namespace
         Require(callbackCount == 1);
         Require(volume.Reset());
         Require(volume.Get() == 50);
+        Require(!volume.Reset());
+    }
+
+    void TestChangeCallbackReentrancy()
+    {
+        Paramount::Setting<int> value{ "callbacks.reentrant", 0 };
+        std::vector<std::string> calls;
+        bool nestedChangeStarted = false;
+
+        value.AddOnChanged(
+            [&](const int& previous, const int& current)
+            {
+                calls.push_back(
+                    "first:" + std::to_string(previous) + ">" + std::to_string(current)
+                );
+
+                if (!nestedChangeStarted)
+                {
+                    nestedChangeStarted = true;
+                    Require(value.Set(2));
+                }
+            }
+        );
+
+        value.AddOnChanged(
+            [&](const int& previous, const int& current)
+            {
+                calls.push_back(
+                    "second:" + std::to_string(previous) + ">" + std::to_string(current)
+                );
+            }
+        );
+
+        Require(value.Set(1));
+        Require(value.Get() == 2);
+        Require(calls.size() == 4);
+        Require(calls[0] == "first:0>1");
+        Require(calls[1] == "first:1>2");
+        Require(calls[2] == "second:1>2");
+        Require(calls[3] == "second:0>1");
+    }
+
+    void TestChangeCallbackSnapshot()
+    {
+        Paramount::Setting<int> value{ "callbacks.snapshot", 0 };
+        std::vector<std::string> calls;
+        std::uint64_t secondCallbackId = 0;
+        bool callbacksChanged = false;
+
+        value.AddOnChanged(
+            [&](const int&, const int&)
+            {
+                calls.emplace_back("first");
+
+                if (callbacksChanged)
+                    return;
+
+                callbacksChanged = true;
+                Require(value.RemoveOnChanged(secondCallbackId));
+                value.AddOnChanged(
+                    [&](const int&, const int&)
+                    {
+                        calls.emplace_back("third");
+                    }
+                );
+            }
+        );
+
+        secondCallbackId = value.AddOnChanged(
+            [&](const int&, const int&)
+            {
+                calls.emplace_back("second");
+            }
+        );
+
+        Require(value.Set(1));
+        Require(calls.size() == 2);
+        Require(calls[0] == "first");
+        Require(calls[1] == "second");
+
+        calls.clear();
+        Require(value.Set(2));
+        Require(calls.size() == 2);
+        Require(calls[0] == "first");
+        Require(calls[1] == "third");
+    }
+
+    void TestCallbackExceptions()
+    {
+        Paramount::Setting<int> value{ "callbacks.exceptions", 0 };
+        int laterCallbackCount = 0;
+
+        const auto throwingCallbackId = value.AddOnChanged(
+            [](const int&, const int&)
+            {
+                throw std::runtime_error{ "Expected callback failure." };
+            }
+        );
+
+        value.AddOnChanged(
+            [&](const int&, const int&)
+            {
+                ++laterCallbackCount;
+            }
+        );
+
+        RequireThrows([&] { value.Set(5); });
+        Require(value.Get() == 5);
+        Require(laterCallbackCount == 0);
+        Require(value.RemoveOnChanged(throwingCallbackId));
+        Require(value.Set(6));
+        Require(laterCallbackCount == 1);
+
+        Paramount::Setting<int> applyValue{ "callbacks.apply_exception", 3 };
+        int laterApplyCount = 0;
+
+        applyValue.AddOnApply(
+            [](const int&)
+            {
+                throw std::runtime_error{ "Expected apply failure." };
+            }
+        );
+        applyValue.AddOnApply(
+            [&](const int&)
+            {
+                ++laterApplyCount;
+            }
+        );
+
+        RequireThrows([&] { applyValue.Apply(); });
+        Require(laterApplyCount == 0);
+    }
+
+    void TestApplyCallbacks()
+    {
+        Paramount::Setting<int> width{ "graphics.width", 1280 };
+        int appliedValue = 0;
+        int applyCount = 0;
+
+        const auto callbackId = width.AddOnApply(
+            [&](const int& value)
+            {
+                appliedValue = value;
+                ++applyCount;
+            }
+        );
+
+        width.Set(1920);
+        Require(appliedValue == 0);
+        width.Apply();
+        Require(appliedValue == 1920);
+        Require(applyCount == 1);
+
+        Require(width.RemoveOnApply(callbackId));
+        Require(!width.RemoveOnApply(callbackId));
+        width.Set(2560);
+        width.Apply();
+        Require(appliedValue == 1920);
+        Require(applyCount == 1);
+    }
+
+    void TestApplyCallbackSnapshot()
+    {
+        Paramount::Setting<int> value{ "callbacks.apply", 7 };
+        std::vector<int> calls;
+        std::uint64_t secondCallbackId = 0;
+        bool callbacksChanged = false;
+
+        value.AddOnApply(
+            [&](const int& current)
+            {
+                calls.push_back(current);
+
+                if (callbacksChanged)
+                    return;
+
+                callbacksChanged = true;
+                Require(value.RemoveOnApply(secondCallbackId));
+                value.AddOnApply(
+                    [&](const int& next)
+                    {
+                        calls.push_back(next * 10);
+                    }
+                );
+            }
+        );
+
+        secondCallbackId = value.AddOnApply(
+            [&](const int& current)
+            {
+                calls.push_back(current * 2);
+            }
+        );
+
+        value.Apply();
+        Require(calls.size() == 2);
+        Require(calls[0] == 7);
+        Require(calls[1] == 14);
+
+        calls.clear();
+        value.Apply();
+        Require(calls.size() == 2);
+        Require(calls[0] == 7);
+        Require(calls[1] == 70);
+    }
+
+    void TestEmptyCallbacksAreRejected()
+    {
+        Paramount::Setting<int> value{ "callbacks.empty", 0 };
+        RequireThrows(
+            [&]
+            {
+                value.AddOnChanged(Paramount::Setting<int>::ChangeCallback{});
+            }
+        );
+        RequireThrows(
+            [&]
+            {
+                value.AddOnApply(Paramount::Setting<int>::ApplyCallback{});
+            }
+        );
     }
 
     void TestRegistrationLifetime()
@@ -69,11 +330,17 @@ namespace
         auto firstRegistration = firstRegistry.Register(vsync);
         auto secondRegistration = secondRegistry.Register(vsync);
 
+        Require(firstRegistration.IsActive());
+        Require(secondRegistration.IsActive());
         Require(firstRegistry.Contains("graphics.vsync"));
         Require(secondRegistry.Contains("graphics.vsync"));
 
         firstRegistration.Reset();
+        Require(!firstRegistration.IsActive());
         Require(!firstRegistry.Contains("graphics.vsync"));
+        Require(secondRegistry.Contains("graphics.vsync"));
+
+        firstRegistration.Reset();
         Require(secondRegistry.Contains("graphics.vsync"));
 
         Paramount::Registration survivingRegistration;
@@ -87,6 +354,40 @@ namespace
         survivingRegistration.Reset();
     }
 
+    void TestRegistrationMoveSemantics()
+    {
+        static_assert(!std::is_copy_constructible_v<Paramount::Registration>);
+        static_assert(!std::is_copy_assignable_v<Paramount::Registration>);
+        static_assert(std::is_nothrow_move_constructible_v<Paramount::Registration>);
+        static_assert(std::is_nothrow_move_assignable_v<Paramount::Registration>);
+
+        Paramount::Setting<int> first{ "registration.first", 1 };
+        Paramount::Setting<int> second{ "registration.second", 2 };
+        Paramount::Registry registry;
+
+        auto firstRegistration = registry.Register(first);
+        auto secondRegistration = registry.Register(second);
+
+        Paramount::Registration movedRegistration{ std::move(firstRegistration) };
+        Require(!firstRegistration.IsActive());
+        Require(movedRegistration.IsActive());
+        Require(registry.Contains("registration.first"));
+
+        movedRegistration = std::move(movedRegistration);
+        Require(movedRegistration.IsActive());
+
+        movedRegistration = std::move(secondRegistration);
+        Require(!secondRegistration.IsActive());
+        Require(movedRegistration.IsActive());
+        Require(!registry.Contains("registration.first"));
+        Require(registry.Contains("registration.second"));
+
+        Paramount::Registration emptyRegistration;
+        movedRegistration = std::move(emptyRegistration);
+        Require(!movedRegistration.IsActive());
+        Require(!registry.Contains("registration.second"));
+    }
+
     void TestDuplicateRegistration()
     {
         Paramount::Setting<int> first{ "window.width", 1280 };
@@ -94,30 +395,9 @@ namespace
         Paramount::Registry registry;
 
         auto registration = registry.Register(first);
-
-        bool duplicateIdentifierRejected = false;
-        try
-        {
-            auto duplicate = registry.Register(duplicateIdentifier);
-        }
-        catch (const std::invalid_argument&)
-        {
-            duplicateIdentifierRejected = true;
-        }
-
-        Require(duplicateIdentifierRejected);
-
-        bool duplicateObjectRejected = false;
-        try
-        {
-            auto duplicate = registry.Register(first);
-        }
-        catch (const std::invalid_argument&)
-        {
-            duplicateObjectRejected = true;
-        }
-
-        Require(duplicateObjectRejected);
+        RequireThrows([&] { auto duplicate = registry.Register(duplicateIdentifier); });
+        RequireThrows([&] { auto duplicate = registry.Register(first); });
+        Require(registry.GetSettingIdentifiers().size() == 1);
     }
 
     void TestCategoryEnumeration()
@@ -126,12 +406,14 @@ namespace
         Paramount::Setting<bool> fullscreen{ "graphics.display.fullscreen", false };
         Paramount::Setting<int> masterVolume{ "audio.master_volume", 80 };
         Paramount::Setting<int> windowMode{ "window_mode", 1, "graphics.window" };
+        Paramount::Setting<int> rootSetting{ "language", 0 };
 
         Paramount::Registry registry;
         auto widthRegistration = registry.Register(width);
         auto fullscreenRegistration = registry.Register(fullscreen);
         auto volumeRegistration = registry.Register(masterVolume);
         auto modeRegistration = registry.Register(windowMode);
+        auto rootRegistration = registry.Register(rootSetting);
 
         registry.SetCategoryMetadata(
             "graphics",
@@ -152,21 +434,64 @@ namespace
         Require(roots[1].Path == "graphics");
         Require(roots[2].Path == "tools");
 
-        const auto& graphics = roots[1];
-        Require(graphics.HasMetadata);
-        Require(graphics.Metadata.DisplayName == "Graphics");
-        Require(graphics.Children.size() == 2);
-        Require(graphics.Children[0].Path == "graphics.display");
-        Require(graphics.Children[0].SettingIdentifiers.size() == 2);
-        Require(graphics.Children[1].Path == "graphics.window");
-        Require(graphics.Children[1].SettingIdentifiers.size() == 1);
+        const auto* graphics = FindCategory(roots, "graphics");
+        Require(graphics != nullptr);
+        Require(graphics->HasMetadata);
+        Require(graphics->Metadata.DisplayName == "Graphics");
+        Require(graphics->Children.size() == 2);
+        Require(graphics->Children[0].Path == "graphics.display");
+        Require(graphics->Children[0].SettingIdentifiers.size() == 2);
+        Require(graphics->Children[1].Path == "graphics.window");
+        Require(graphics->Children[1].SettingIdentifiers.size() == 1);
 
-        Require(registry.GetRootSettingIdentifiers().empty());
+        Require(registry.GetRootSettingIdentifiers().size() == 1);
+        Require(registry.GetRootSettingIdentifiers()[0] == "language");
+        Require(registry.GetSettingIdentifiers().size() == 5);
+
         Require(registry.RemoveCategory("tools.empty"));
-        const auto updatedRoots = registry.GetCategories();
-        Require(updatedRoots.size() == 2);
+        Require(registry.GetCategories().size() == 2);
     }
 
+    void TestCategoryMetadataIsRegistryScoped()
+    {
+        Paramount::Setting<int> width{ "graphics.width", 1280 };
+        Paramount::Registry firstRegistry;
+        Paramount::Registry secondRegistry;
+
+        auto firstRegistration = firstRegistry.Register(width);
+        auto secondRegistration = secondRegistry.Register(width);
+
+        firstRegistry.SetCategoryMetadata(
+            "graphics",
+            Paramount::CategoryMetadata{ "Display", "First registry metadata", 1 }
+        );
+        secondRegistry.SetCategoryMetadata(
+            "graphics",
+            Paramount::CategoryMetadata{ "Rendering", "Second registry metadata", 9 }
+        );
+
+        const auto firstCategories = firstRegistry.GetCategories();
+        const auto secondCategories = secondRegistry.GetCategories();
+        const auto* firstGraphics = FindCategory(firstCategories, "graphics");
+        const auto* secondGraphics = FindCategory(secondCategories, "graphics");
+
+        Require(firstGraphics != nullptr);
+        Require(secondGraphics != nullptr);
+        Require(firstGraphics->Metadata.DisplayName == "Display");
+        Require(firstGraphics->Metadata.Description == "First registry metadata");
+        Require(firstGraphics->Metadata.Order == 1);
+        Require(secondGraphics->Metadata.DisplayName == "Rendering");
+        Require(secondGraphics->Metadata.Description == "Second registry metadata");
+        Require(secondGraphics->Metadata.Order == 9);
+
+        Require(firstRegistry.RemoveCategory("graphics"));
+        const auto updatedFirstCategories = firstRegistry.GetCategories();
+        const auto* updatedFirstGraphics = FindCategory(updatedFirstCategories, "graphics");
+
+        Require(updatedFirstGraphics != nullptr);
+        Require(!updatedFirstGraphics->HasMetadata);
+        Require(secondRegistry.GetCategories()[0].Metadata.DisplayName == "Rendering");
+    }
 
     void TestExplicitApplication()
     {
@@ -175,12 +500,7 @@ namespace
         auto registration = registry.Register(width);
 
         int appliedValue = 0;
-        width.AddOnApply(
-            [&](const int& value)
-            {
-                appliedValue = value;
-            }
-        );
+        width.AddOnApply([&](const int& value) { appliedValue = value; });
 
         width.Set(1920);
         Require(appliedValue == 0);
@@ -193,6 +513,29 @@ namespace
         Require(!registry.Apply("graphics.missing"));
     }
 
+    void TestBulkApplicationOrder()
+    {
+        Paramount::Setting<int> alpha{ "settings.alpha", 1 };
+        Paramount::Setting<int> beta{ "settings.beta", 2 };
+        Paramount::Setting<int> gamma{ "settings.gamma", 3 };
+        Paramount::Registry registry;
+
+        auto gammaRegistration = registry.Register(gamma);
+        auto alphaRegistration = registry.Register(alpha);
+        auto betaRegistration = registry.Register(beta);
+
+        std::vector<std::string> applied;
+        alpha.AddOnApply([&](const int&) { applied.emplace_back("alpha"); });
+        beta.AddOnApply([&](const int&) { applied.emplace_back("beta"); });
+        gamma.AddOnApply([&](const int&) { applied.emplace_back("gamma"); });
+
+        registry.ApplyAll();
+
+        Require(applied.size() == 3);
+        Require(applied[0] == "alpha");
+        Require(applied[1] == "beta");
+        Require(applied[2] == "gamma");
+    }
 
     void TestBulkApplicationAfterUnregistration()
     {
@@ -208,19 +551,8 @@ namespace
         int secondApplyCount = 0;
         int replacementApplyCount = 0;
 
-        second.AddOnApply(
-            [&](const int&)
-            {
-                ++secondApplyCount;
-            }
-        );
-        replacement.AddOnApply(
-            [&](const int&)
-            {
-                ++replacementApplyCount;
-            }
-        );
-
+        second.AddOnApply([&](const int&) { ++secondApplyCount; });
+        replacement.AddOnApply([&](const int&) { ++replacementApplyCount; });
         first.AddOnApply(
             [&](const int&)
             {
@@ -233,6 +565,31 @@ namespace
         Require(secondApplyCount == 0);
         Require(replacementApplyCount == 0);
         Require(registry.Contains("b.second"));
+
+        registry.ApplyAll();
+        Require(replacementApplyCount == 1);
+    }
+
+    void TestBulkApplicationStopsAfterException()
+    {
+        Paramount::Setting<int> first{ "a.first", 1 };
+        Paramount::Setting<int> second{ "b.second", 2 };
+        Paramount::Registry registry;
+
+        auto firstRegistration = registry.Register(first);
+        auto secondRegistration = registry.Register(second);
+
+        int secondApplyCount = 0;
+        first.AddOnApply(
+            [](const int&)
+            {
+                throw std::runtime_error{ "Expected bulk application failure." };
+            }
+        );
+        second.AddOnApply([&](const int&) { ++secondApplyCount; });
+
+        RequireThrows([&] { registry.ApplyAll(); });
+        Require(secondApplyCount == 0);
     }
 
     void TestAutomaticCategoryLifetime()
@@ -248,32 +605,73 @@ namespace
         Require(registry.GetCategories().empty());
     }
 
-    void TestIdentifierValidation()
+    void TestIdentifierAndCategoryValidation()
     {
-        bool rejected = false;
+        const std::vector<std::string> invalidPaths{
+            "",
+            ".leading",
+            "trailing.",
+            "double..segment",
+            "graphics display.width",
+            "graphics/width",
+            "graphics..width",
+            "graphics."
+        };
 
-        try
+        for (const auto& identifier : invalidPaths)
         {
-            Paramount::Setting<int> invalid{ "graphics..width", 1280 };
-        }
-        catch (const std::invalid_argument&)
-        {
-            rejected = true;
-        }
-
-        Require(rejected);
-
-        rejected = false;
-        try
-        {
-            Paramount::Setting<int> invalid{ "graphics.display width", 1280 };
-        }
-        catch (const std::invalid_argument&)
-        {
-            rejected = true;
+            RequireThrows(
+                [&]
+                {
+                    Paramount::Setting<int> invalid{ identifier, 0 };
+                }
+            );
         }
 
-        Require(rejected);
+        RequireThrows(
+            []
+            {
+                Paramount::Setting<int> invalid{ "valid.identifier", 0, "" };
+            }
+        );
+        RequireThrows(
+            []
+            {
+                Paramount::Setting<int> invalid{ "valid.identifier", 0, "invalid..category" };
+            }
+        );
+
+        Paramount::Setting<int> rootSetting{ "language", 0 };
+        Paramount::Setting<int> explicitSetting{ "window_mode", 0, "graphics.display" };
+        Require(rootSetting.GetCategoryPath().empty());
+        Require(explicitSetting.GetCategoryPath() == "graphics.display");
+    }
+
+    struct NonComparableValue
+    {
+        int Value = 0;
+    };
+
+    void TestNonComparableValueAssignments()
+    {
+        Paramount::Setting<NonComparableValue> value{
+            "custom.non_comparable",
+            NonComparableValue{ 4 }
+        };
+        int callbackCount = 0;
+
+        value.AddOnChanged(
+            [&](const NonComparableValue&, const NonComparableValue&)
+            {
+                ++callbackCount;
+            }
+        );
+
+        Require(value.Set(NonComparableValue{ 4 }));
+        Require(value.Get().Value == 4);
+        Require(callbackCount == 1);
+        Require(value.Set(NonComparableValue{ 4 }));
+        Require(callbackCount == 2);
     }
 }
 
@@ -281,12 +679,23 @@ int main()
 {
     TestTypedAndDynamicAccess();
     TestChangeCallbacks();
+    TestChangeCallbackReentrancy();
+    TestChangeCallbackSnapshot();
+    TestCallbackExceptions();
+    TestApplyCallbacks();
+    TestApplyCallbackSnapshot();
+    TestEmptyCallbacksAreRejected();
     TestRegistrationLifetime();
+    TestRegistrationMoveSemantics();
     TestDuplicateRegistration();
     TestCategoryEnumeration();
+    TestCategoryMetadataIsRegistryScoped();
     TestExplicitApplication();
+    TestBulkApplicationOrder();
     TestBulkApplicationAfterUnregistration();
+    TestBulkApplicationStopsAfterException();
     TestAutomaticCategoryLifetime();
-    TestIdentifierValidation();
+    TestIdentifierAndCategoryValidation();
+    TestNonComparableValueAssignments();
     return 0;
 }
