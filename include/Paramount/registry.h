@@ -32,6 +32,26 @@ namespace Paramount
         std::optional<bool> IsDirty;
     };
 
+    enum class SnapshotRestoreStatus
+    {
+        Success,
+        MissingSetting,
+        TypeMismatch,
+        DuplicateIdentifier
+    };
+
+    struct SnapshotRestoreResult
+    {
+        SnapshotRestoreStatus Status = SnapshotRestoreStatus::Success;
+        std::size_t RestoredCount = 0;
+        std::string FailedIdentifier;
+
+        bool Succeeded() const noexcept
+        {
+            return Status == SnapshotRestoreStatus::Success;
+        }
+    };
+
     struct CategoryMetadata
     {
         std::string DisplayName;
@@ -236,6 +256,53 @@ namespace Paramount
         {
             SettingBase* setting = Find(entry.Identifier);
             return setting && setting->SetValue(entry.Value);
+        }
+
+        SnapshotRestoreResult RestoreSnapshot(const RegistrySnapshot& snapshot)
+        {
+            std::set<std::string, std::less<>> identifiers;
+
+            for (const SettingSnapshotEntry& entry : snapshot.Entries)
+            {
+                if (!identifiers.insert(entry.Identifier).second)
+                {
+                    return SnapshotRestoreResult{
+                        SnapshotRestoreStatus::DuplicateIdentifier,
+                        0,
+                        entry.Identifier
+                    };
+                }
+
+                const SettingBase* setting = Find(entry.Identifier);
+                if (!setting)
+                {
+                    return SnapshotRestoreResult{
+                        SnapshotRestoreStatus::MissingSetting,
+                        0,
+                        entry.Identifier
+                    };
+                }
+
+                if (setting->GetType() != std::type_index{ entry.Value.type() })
+                {
+                    return SnapshotRestoreResult{
+                        SnapshotRestoreStatus::TypeMismatch,
+                        0,
+                        entry.Identifier
+                    };
+                }
+            }
+
+            SnapshotRestoreResult result;
+
+            for (const SettingSnapshotEntry& entry : snapshot.Entries)
+            {
+                SettingBase* setting = Find(entry.Identifier);
+                setting->SetValue(entry.Value);
+                ++result.RestoredCount;
+            }
+
+            return result;
         }
 
         std::vector<SettingDirtyState> GetDirtyStates() const

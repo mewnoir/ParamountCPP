@@ -252,6 +252,21 @@ if (SaveConfiguration(snapshot))
 
 There is intentionally no `MarkAllSaved()` operation. A bulk operation that copies several arbitrary user-defined value types could throw after updating only part of the Registry, creating an ambiguous persistence baseline. Consumers should mark the successfully persisted Settings individually and handle any exception explicitly. A future batch API would need a stronger, well-defined exception-safety contract.
 
+A complete snapshot can be restored with a preflight pass:
+
+```cpp
+const Paramount::SnapshotRestoreResult result = registry.RestoreSnapshot(snapshot);
+
+if (!result.Succeeded())
+{
+    // Handle result.Status and result.FailedIdentifier.
+}
+```
+
+The preflight checks all identifiers, exact value types, and duplicate identifiers before changing any Setting. A preflight failure therefore leaves the Registry unchanged. Successful restoration follows the snapshot entry order and reports the number of restored entries.
+
+The mutation phase is not transactional. Validator or callback exceptions propagate; earlier entries remain restored, and the Setting whose callback throws may already have been mutated. No rollback is attempted because callbacks may have irreversible external effects. Consumers that require all-or-nothing restoration must provide their own staging and validation strategy.
+
 ## Persistence Boundary
 
 ParamountCPP does not read or write configuration files. A consumer serializes `RegistrySnapshot` entries using its chosen format and storage system. The snapshot is a transport-neutral value container, not a serialization format or a persistent storage contract.

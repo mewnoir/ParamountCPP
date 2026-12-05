@@ -1040,6 +1040,137 @@ namespace
     }
 
 
+
+    void TestRegistrySnapshotRestoration()
+    {
+        Paramount::Setting<int> width{ "graphics.width", 1280 };
+        Paramount::Setting<bool> vsync{ "graphics.vsync", true };
+        Paramount::Registry registry;
+        auto widthRegistration = registry.Register(width);
+        auto vsyncRegistration = registry.Register(vsync);
+
+        const Paramount::RegistrySnapshot snapshot{
+            {
+                { "graphics.vsync", std::any{ false } },
+                { "graphics.width", std::any{ 1920 } }
+            }
+        };
+
+        const auto result = registry.RestoreSnapshot(snapshot);
+
+        Require(result.Succeeded());
+        Require(result.Status == Paramount::SnapshotRestoreStatus::Success);
+        Require(result.RestoredCount == 2);
+        Require(result.FailedIdentifier.empty());
+        Require(width.Get() == 1920);
+        Require(!vsync.Get());
+    }
+
+    void TestRegistrySnapshotRestorationPreflight()
+    {
+        Paramount::Setting<int> width{ "graphics.width", 1280 };
+        Paramount::Setting<bool> vsync{ "graphics.vsync", true };
+        Paramount::Registry registry;
+        auto widthRegistration = registry.Register(width);
+        auto vsyncRegistration = registry.Register(vsync);
+
+        const Paramount::RegistrySnapshot missingSnapshot{
+            {
+                { "graphics.width", std::any{ 1920 } },
+                { "graphics.missing", std::any{ 10 } }
+            }
+        };
+        const auto missingResult = registry.RestoreSnapshot(missingSnapshot);
+
+        Require(!missingResult.Succeeded());
+        Require(missingResult.Status == Paramount::SnapshotRestoreStatus::MissingSetting);
+        Require(missingResult.RestoredCount == 0);
+        Require(missingResult.FailedIdentifier == "graphics.missing");
+        Require(width.Get() == 1280);
+
+        const Paramount::RegistrySnapshot mismatchedSnapshot{
+            {
+                { "graphics.width", std::any{ 1920 } },
+                { "graphics.vsync", std::any{ std::string{ "enabled" } } }
+            }
+        };
+        const auto mismatchedResult = registry.RestoreSnapshot(mismatchedSnapshot);
+
+        Require(!mismatchedResult.Succeeded());
+        Require(mismatchedResult.Status == Paramount::SnapshotRestoreStatus::TypeMismatch);
+        Require(mismatchedResult.RestoredCount == 0);
+        Require(mismatchedResult.FailedIdentifier == "graphics.vsync");
+        Require(width.Get() == 1280);
+        Require(vsync.Get());
+    }
+
+    void TestRegistrySnapshotRestorationRejectsDuplicateIdentifiers()
+    {
+        Paramount::Setting<int> width{ "graphics.width", 1280 };
+        Paramount::Registry registry;
+        auto registration = registry.Register(width);
+
+        const Paramount::RegistrySnapshot snapshot{
+            {
+                { "graphics.width", std::any{ 1920 } },
+                { "graphics.width", std::any{ 2560 } }
+            }
+        };
+
+        const auto result = registry.RestoreSnapshot(snapshot);
+
+        Require(!result.Succeeded());
+        Require(result.Status == Paramount::SnapshotRestoreStatus::DuplicateIdentifier);
+        Require(result.RestoredCount == 0);
+        Require(result.FailedIdentifier == "graphics.width");
+        Require(width.Get() == 1280);
+    }
+
+    void TestRegistrySnapshotRestorationUsesNormalMutationPath()
+    {
+        Paramount::Setting<int> width{ "graphics.width", 1280 };
+        Paramount::Registry registry;
+        auto registration = registry.Register(width);
+
+        int changeCount = 0;
+        width.AddOnChanged(
+            [&](const int&, const int&)
+            {
+                ++changeCount;
+            }
+        );
+        width.SetValidator(
+            [](const int& value) -> std::optional<std::string>
+            {
+                if (value < 640 || value > 7680)
+                    return "Width is outside the supported range.";
+
+                return std::nullopt;
+            }
+        );
+
+        const Paramount::RegistrySnapshot validSnapshot{
+            {
+                { "graphics.width", std::any{ 1920 } }
+            }
+        };
+        const auto validResult = registry.RestoreSnapshot(validSnapshot);
+
+        Require(validResult.Succeeded());
+        Require(width.Get() == 1920);
+        Require(changeCount == 1);
+
+        const Paramount::RegistrySnapshot invalidSnapshot{
+            {
+                { "graphics.width", std::any{ 320 } }
+            }
+        };
+
+        RequireThrows([&] { registry.RestoreSnapshot(invalidSnapshot); });
+        Require(width.Get() == 1920);
+        Require(changeCount == 1);
+    }
+
     void TestDirtyStateTracking()
     {
         Paramount::Setting<int> value{ "graphics.width", 1280 };
@@ -1255,6 +1386,10 @@ int main()
     TestSnapshotRestorationFailures();
     TestSnapshotRestorationUsesValidationAndCallbacks();
     TestSnapshotSupportsCopyOnlyValues();
+    TestRegistrySnapshotRestoration();
+    TestRegistrySnapshotRestorationPreflight();
+    TestRegistrySnapshotRestorationRejectsDuplicateIdentifiers();
+    TestRegistrySnapshotRestorationUsesNormalMutationPath();
     TestDirtyStateTracking();
     TestDirtyStateIsIndependentFromDefaultValue();
     TestDirtyStateWithCallbacksAndValidation();

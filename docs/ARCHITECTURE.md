@@ -180,7 +180,11 @@ Snapshots intentionally contain values only. They do not capture category metada
 
 A snapshot entry can be restored individually into any Registry that contains the same identifier with the exact same value type. Restoration uses the Setting's normal mutation path, so validators and change callbacks remain active. A missing identifier or type mismatch returns `false`; validator and callback exceptions propagate.
 
-Individual restoration is not transactional. A consumer that restores several entries controls iteration, error handling, and any desired rollback strategy. Restoration does not invoke apply callbacks, save data, or update a saved-value baseline.
+`RestoreSnapshot()` provides a convenience operation for restoring a complete snapshot. It first preflights every entry for a registered identifier, exact value type, and duplicate identifiers. A preflight failure returns a status and failed identifier without mutating any Setting. Once preflight succeeds, entries are restored in snapshot order. A successful result reports the number of restored entries.
+
+Bulk restoration is deliberately not transactional. If a validator or callback throws during the mutation phase, the exception propagates and earlier entries remain restored. The Setting whose callback throws may also already contain its new value because mutation precedes change notification. ParamountCPP does not attempt rollback: callbacks may have external effects that cannot be reversed reliably. Consumers requiring all-or-nothing behavior must validate and stage data using application-specific mechanisms before invoking restoration.
+
+Restoration does not invoke apply callbacks, save data, or update a saved-value baseline.
 
 ### 4.6 Modification and Saved-State Tracking
 

@@ -206,6 +206,17 @@ These are agreed architectural directions, not finalized public API signatures.
 - Added `Registry::MarkSaved(identifier)` to advance one registered Setting's baseline without invoking callbacks.
 - Deliberately omitted a bulk `MarkAllSaved()` operation because copying arbitrary value types can throw and would make a simple bulk operation partially commit its saved baselines.
 
+### Bulk Snapshot Restoration
+
+- Added `SnapshotRestoreStatus` and `SnapshotRestoreResult` to report bulk restoration outcomes.
+- Added `Registry::RestoreSnapshot()` with a preflight pass for missing identifiers, exact type mismatches, and duplicate identifiers.
+- Guaranteed that preflight failures do not mutate any Setting.
+- Preserved snapshot entry order during the mutation phase.
+- Kept normal Setting validation and change callback behavior active during restoration.
+- Documented that validator and callback exceptions propagate and may leave earlier entries, or the current callback-throwing Setting, mutated.
+- Deliberately omitted rollback and transactional guarantees because callbacks can perform irreversible external operations.
+- Added regression tests for successful restoration, structural preflight failures, duplicate entries, validation, and callback behavior.
+
 ### Current Foundation Commits
 
 - Initial foundation: `0e28535da3c5e651add4fd45f1608eb0ed52b1cc` (`Set up the initial cross-platform library structure`).
@@ -249,9 +260,9 @@ These are agreed architectural directions, not finalized public API signatures.
 Current phase: API hardening and consumer validation. The Setting, Registry, Registration, callback, explicit application, dynamic access, category, and optional Setting-owned validation APIs are implemented. The Setting validation and Registry snapshot/restoration implementations passed local Windows x64 Debug and Release validation, including both CTest tests. Per-Setting dirty-state tracking passed the six-configuration GitHub Actions matrix. Registry dirty-state enumeration and per-identifier baseline updates are implemented in the current unvalidated change set.
 
 Immediate next steps:
-1. Have the user pull and validate the current dirty-state API block on Windows x64 Debug and Release.
-2. Review bulk restore semantics using concrete consumer scenarios, including validation failures, callback exceptions, and rollback guarantees.
-3. Decide whether the consumer-facing restoration contract needs a separate transactional API.
+1. Validate bulk snapshot restoration on Windows x64 Debug and Release.
+2. Review the public API for consistency, exception guarantees, and install-consumer coverage.
+3. Consider remaining lifecycle and callback edge cases before declaring the initial API foundation stable.
 
 ## Continuity Instructions
 
