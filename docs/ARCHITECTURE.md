@@ -172,9 +172,13 @@ Both modes may coexist within the same Registry. The choice is made per Setting 
 
 The Setting identifier remains the Setting's lookup identity. A category path is organizational information and must not replace or alter that identity. In automatic mode, changing an identifier may consequently change the derived category path; explicit grouping avoids that coupling.
 
-For example, an identifier such as `graphics.display.width` may derive the category path `graphics.display`, while a Setting with identifier `window_width` may be explicitly assigned to `graphics.display`.
+For automatic grouping, the period (`.`) is the agreed hierarchy delimiter. Each period separates one identifier segment: all segments before the final segment form the category path, and the final segment identifies the Setting within that path.
 
-The exact delimiter and parsing rules for automatic grouping remain open, as do category identity, explicit path syntax, category metadata, enumeration behavior, and the treatment of empty or otherwise unused categories.
+For example, the identifier `graphics.display.width` derives the category path `graphics.display`, while `audio.master_volume` derives the category path `audio`. An identifier without a period has no derived category path and belongs at the Registry root unless an explicit category is assigned.
+
+A Setting with identifier `window_width` may instead be explicitly assigned to `graphics.display`. Explicit grouping remains independent of the identifier and may coexist with automatic grouping in the same Registry.
+
+The period convention for automatic grouping is agreed. Detailed validation rules for malformed identifiers, including empty segments and leading or trailing periods, remain open. Category identity, explicit path syntax, category metadata, enumeration behavior, and the treatment of empty or otherwise unused categories also remain open.
 
 ## 5. Value and Type Model
 
@@ -404,13 +408,14 @@ The following decisions have been reviewed and selected. They establish architec
 9. **Registry invalidation:** destroying a Registry invalidates its remaining Registration objects. Their later destruction is harmless. They do not reactivate against future Registries.
 10. **Cleanup-only Registry destruction:** destroying a Registry does not invoke callbacks, apply settings, save values, or destroy Setting objects.
 11. **Hybrid category assignment:** each Setting may derive its category path automatically from its identifier or receive an explicit category path independent of that identifier. Both modes may coexist in one Registry. The identifier remains the Setting's lookup identity; category assignment is organizational metadata.
+12. **Automatic category delimiter:** periods (`.`) separate identifier segments for automatic grouping. All segments before the final segment form the category path; the final segment identifies the Setting within that path. An identifier without a period derives no category path and remains at the Registry root unless explicitly grouped.
 
 ## 14. Open Design Decisions
 
 The following questions remain unresolved and should be addressed before substantial implementation:
 
 1. **Declaration API:** What is the ergonomic and safe public syntax for static declarations and instance-owned settings?
-2. **Category hierarchy and metadata:** What delimiter and parsing rules define automatically derived category paths? What is the explicit category path syntax? Can categories carry display names, descriptions, ordering, or other metadata? How are categories enumerated, and should empty categories exist independently of Settings?
+2. **Category hierarchy and metadata:** What validation rules apply to malformed identifiers, including empty segments and leading or trailing periods? What is the explicit category path syntax? Can categories carry display names, descriptions, ordering, or other metadata? How are categories enumerated, and should empty categories exist independently of Settings?
 3. **Dynamic value representation:** How are runtime types and values represented?
 4. **Supported types:** Which built-in and user-defined types are supported initially?
 5. **Identifier rules:** Are identifiers case-sensitive, and what syntax is valid?
