@@ -302,17 +302,16 @@ These are agreed architectural directions, not finalized public API signatures.
 
 Current phase: initial release preparation.
 
-The current release target is **0.1.0**, matching the CMake project version. This should be presented as an initial preview, not as a stable 1.0 API. The core Setting and Registry APIs, package installation, standalone consumer example, and optional nlohmann/json adapter are implemented. The user has verified the full Windows x64 Debug and Release test suites.
+The current release target is **0.1.0**, matching the CMake project version. The user approved the MIT License, which is now present at the repository root and installed with the package under `share/licenses/ParamountCPP`. This should be presented as an initial preview, not as a stable 1.0 API. The core Setting and Registry APIs, package installation, standalone consumer example, and optional nlohmann/json adapter are implemented. The user has verified the full Windows x64 Debug and Release test suites.
 
 The immediate objective is to prepare a usable first release without expanding the API speculatively.
 
 Immediate next steps:
 
-1. Select a project license before publishing a distributable release.
-2. Finish the public README and consumer documentation review, keeping the documented API aligned with the implementation.
-3. Review the installed CMake package contract for both the core target and the optional `Paramount::Json` component.
-4. Run the complete Windows x64 Debug and Release configure, build, and CTest validation after the final release-preparation changes.
-5. Once the user approves the license and final validation, create the `v0.1.0` release from the development branch through the user's normal Git process.
+1. Finish the public README and consumer documentation review, keeping the documented API aligned with the implementation.
+2. Review the installed CMake package contract for both the core target and the optional `Paramount::Json` component, including the installed license.
+3. Run the complete Windows x64 Debug and Release configure, build, and CTest validation after the final release-preparation changes.
+4. Once the final validation is complete, prepare the `v0.1.0` release from the development branch through the user's normal Git process.
 
 Do not modify `master`, merge or squash branches, create a pull request, or publish a release without explicit user authorization. Linux and macOS validation remains a documented follow-up rather than a blocker for this initial Windows-validated preview.
 ## Latest API Ergonomics Audit
@@ -337,6 +336,14 @@ At the start of a future ParamountCPP session:
 7. Keep the project architecture and API decisions consistent with the principles documented here.
 8. Update this file whenever meaningful progress, validation status, or the plan changes.
 
+
+### Initial Release Licensing
+
+- The user selected and approved the MIT License for ParamountCPP.
+- Added the standard MIT license text at the repository root as `LICENSE`.
+- The copyright notice currently reads `Copyright (c) 2026 Mew Noir`; confirm that this is the preferred copyright attribution before publishing the release.
+- Added a CMake install rule for the license at `share/licenses/ParamountCPP/LICENSE`, using `GNUInstallDirs` so the data directory follows the configured install layout.
+- Updated the README to link the license and describe its installation location.
 
 ## Optional JSON Adapter
 
