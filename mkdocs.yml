@@ -45,6 +45,9 @@ nav:
       - C++ API: api-reference.md
   - Changelog: changelog.md
 
+exclude_docs: |
+  ARCHITECTURE.md
+
 markdown_extensions:
   - admonition
   - md_in_html
