@@ -25,6 +25,7 @@ namespace
 
     void Require(
         bool condition,
+        std::string details = {},
         const std::source_location& location = std::source_location::current()
     )
     {
@@ -33,7 +34,8 @@ namespace
             throw std::runtime_error{
                 std::string{ "JSON adapter assertion failed at line " }
                 + std::to_string(location.line())
-                + "."
+                + ". "
+                + details
             };
         }
     }
@@ -72,7 +74,10 @@ namespace
         const JsonValue saved = Serialize(registry, codecs);
 
         Require(saved.at("version") == 1);
-        Require(saved.at("settings").at("graphics.width") == 1280);
+        Require(
+            saved.at("settings").at("graphics.width") == 1280,
+            "Serialized document: " + saved.dump()
+        );
         Require(saved.at("settings").at("profile.name") == "Default");
         Require(saved.at("settings").at("graphics.accent").at("green") == 20);
 
