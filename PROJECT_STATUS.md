@@ -36,7 +36,7 @@ Repository: https://github.com/mewnoir/ParamountCPP
 - The library is designed to be cross-platform and consumable through CMake.
 - Active development branch: `setup/library-foundation`.
 - Initial foundation commit: `0e28535da3c5e651add4fd45f1608eb0ed52b1cc`.
-- The local repository was last confirmed synchronized before the initial API implementation. The user should synchronize only when the implementation delivery is ready for local validation.
+- The user synchronized the latest JSON adapter corrections on `setup/library-foundation` and subsequently validated the complete Windows x64 Debug and Release suites locally.
 - Primary Windows Debug build directory: `out/build/x64-debug`.
 - Matching install prefix: `out/install/x64-debug`.
 - Avoid additional build/install trees unless a distinct validation requires them.
@@ -271,16 +271,13 @@ These are agreed architectural directions, not finalized public API signatures.
 
 ## Validation Status
 
-- The user confirmed Windows x64 Debug configure and build succeeded.
-- The user confirmed both CTest tests passed locally: `ParamountCPPTests` and `ParamountCPPInstallConsumer`.
-- The user confirmed installation completed successfully to `out/install/x64-debug`.
-- GitHub Actions passed Windows x64 Debug, Linux Debug, and macOS Debug for the expanded behavioral and installed-consumer test suite.
-- A follow-up regression test now checks that copy-only value types satisfy the documented copy-constructible/copy-assignable contract through direct mutation, reset, dynamic mutation, and typed Registry reads.
-- GitHub Actions passed all six configurations: Windows x64, Linux, and macOS in both Debug and Release, including the installed-package consumer test.
-- The user confirmed Windows x64 Debug and Release configure/build succeeded, both CTest tests passed in each configuration, and the Debug install completed successfully.
-- The user confirmed the corrected Registry in-flight operation block at commit `4bd2be4` configured and built successfully in Windows x64 Debug and Release, with both existing CTest tests passing in each configuration.
-- A dedicated `ParamountCPPRegistryBulkTests` target now covers partial completion and exception propagation in `Registry::ApplyAll()`; this newly added test target is awaiting local validation.
-
+- On 2026-12-06, the user confirmed that Windows x64 Debug and Release both configured and built successfully.
+- The full CTest suite passed in both configurations: 5/5 tests in Debug and 5/5 tests in Release, for 10/10 successful test executions.
+- The validated tests cover the core API, Registry bulk operations, the optional JSON adapter, the JSON installed-package consumer, and the core installed-package consumer.
+- The JSON scalar encoding correction uses direct nlohmann/json construction. The user confirmed that scalar values are now serialized as JSON scalars rather than one-element arrays.
+- The current GitHub Actions run (`47658986914`) did not start its jobs because GitHub reported an account-level payments or spending-limit restriction. No compilation or test failure was reported by that run.
+- Linux and macOS remain unvalidated. Their CI jobs remain configured, but they are not a blocker for the current Windows-focused development phase.
+- Do not describe cross-platform validation as complete until those jobs actually execute successfully.
 ## Initial API Implementation
 
 - Added the public `Setting<T>` type in `include/Paramount/setting.h` with default/current values, typed access, reset, and change callbacks.
@@ -303,17 +300,21 @@ These are agreed architectural directions, not finalized public API signatures.
 
 ## Current Phase and Immediate Next Steps
 
-Current phase: API hardening and consumer validation. The Setting, Registry, Registration, callback, explicit application, dynamic access, category, validation, snapshot restoration, and dirty-state APIs are implemented. Setting mutation prepares notification data before changing the stored value, and saved baselines are committed only after replacement copies succeed. Registration and callback identifiers fail explicitly when their nonzero identifier spaces are exhausted. Registry snapshot, dirty-state enumeration, and typed reads preserve registration identity around user-defined value operations. Change callbacks, apply callbacks, and validators are now stored behind shared ownership: dispatch snapshots copy shared references rather than user-defined callable targets, and an active validator remains alive if it is cleared or replaced during invocation. The Setting lifetime contract now explicitly covers in-flight Registry operations and callback or validator dispatch, not only active Registrations. Regression coverage verifies that dispatch and validation do not copy callable targets. The preceding Registry reentrancy and standalone-header block was validated locally by the user in Windows x64 Debug and Release, with both CTest tests passing in each configuration. The shared callable ownership block was also validated locally by the user in Windows x64 Debug and Release, with both CTest tests passing in each configuration.
+Current phase: initial release preparation.
+
+The current release target is **0.1.0**, matching the CMake project version. This should be presented as an initial preview, not as a stable 1.0 API. The core Setting and Registry APIs, package installation, standalone consumer example, and optional nlohmann/json adapter are implemented. The user has verified the full Windows x64 Debug and Release test suites.
+
+The immediate objective is to prepare a usable first release without expanding the API speculatively.
 
 Immediate next steps:
-1. Complete the consumer-facing API ergonomics review and identify any concrete friction in realistic application usage.
-2. Reassess the public API and documentation for 1.0 scope without adding speculative features.
-3. Review cross-platform CI coverage and perform a final public-header and installed-consumer audit.
 
-The latest callable ownership block changes private Setting storage for change callbacks, apply callbacks, and validators from directly stored `std::function` objects to shared ownership. Callback dispatch snapshots now copy only shared references, avoiding user-defined callable copy constructors during dispatch preparation. Validator invocation retains the active callable even when it is cleared or replaced reentrantly. The public API signatures remain unchanged. Regression tests track callable copy counts across change dispatch, apply dispatch, and validation. The user validated this block locally in Windows x64 Debug and Release; configure, build, and both CTest tests passed in each configuration. GitHub Actions run `47577254590` failed before any matrix job steps started; all six jobs had no step records or downloadable logs, and rerunning them produced the same pre-step failure. This run provides no compilation or test result.
+1. Select a project license before publishing a distributable release.
+2. Finish the public README and consumer documentation review, keeping the documented API aligned with the implementation.
+3. Review the installed CMake package contract for both the core target and the optional `Paramount::Json` component.
+4. Run the complete Windows x64 Debug and Release configure, build, and CTest validation after the final release-preparation changes.
+5. Once the user approves the license and final validation, create the `v0.1.0` release from the development branch through the user's normal Git process.
 
-The subsequent Registry in-flight operation audit added regression coverage for `RestoreValue`, `RestoreSnapshot`, and `MarkSaved` when the current Setting unregisters during its operation. The current operation completes while the Setting remains alive. The first local validation attempt exposed a test declaration-order error: `ReentrantCopyValue` was defined after the test that used it. The type definition has now been moved before that test. The corrected block was validated by the user in Windows x64 Debug and Release: configure and build succeeded, and both CTest tests passed in each configuration.
-
+Do not modify `master`, merge or squash branches, create a pull request, or publish a release without explicit user authorization. Linux and macOS validation remains a documented follow-up rather than a blocker for this initial Windows-validated preview.
 ## Latest API Ergonomics Audit
 
 - Found that the by-value Setting constructors and `Set(T)` prevented copy-only value types with explicitly deleted move constructors from being supplied as temporaries, despite the documented copy-constructible/copy-assignable requirement.
@@ -340,32 +341,14 @@ At the start of a future ParamountCPP session:
 ## Optional JSON Adapter
 
 - Added the optional header-only nlohmann/json adapter in `include/Paramount/adapters/json.h`.
-- Kept the core library independent of nlohmann/json. The adapter is disabled by default and exports the separate `Paramount::Json` CMake target when enabled.
-- Added a type-indexed codec registry with built-in scalar codecs, default nlohmann conversions for consumer-selected types, and custom encoder/decoder registration.
+- The core library remains independent of nlohmann/json. The adapter is disabled by default and exports the separate `Paramount::Json` CMake target when enabled.
+- Added the `CodecRegistry` with built-in scalar codecs, default nlohmann conversions for consumer-selected types, and custom encoder/decoder registration.
 - Added versioned JSON documents keyed by Setting identifier.
 - Added partial restoration: omitted Settings remain unchanged, unknown identifiers are rejected by default, and callers may opt to ignore them.
 - Decode all provided values before mutating the Registry. Restoration uses `Registry::RestoreSnapshot()`, preserving Setting validators, change callbacks, exact value types, and the existing non-transactional callback exception contract.
 - Added adapter tests for built-in and custom codecs, round trips, partial restoration, unknown identifiers, unsupported document versions, missing codecs, validation, and change callbacks.
-- Added a dedicated CI job that fetches nlohmann/json and builds/tests the optional adapter.
-- Local compilation and runtime validation of this adapter are pending user verification.
-
-- Follow-up packaging correction: export `Paramount::Json` separately from the core target set, expose its build/install dependencies through generator expressions, and load its export only when the `Json` component is requested. Added an installed-package consumer test for the optional adapter. The consumer must provide an independently discoverable nlohmann/json package.
-
-### JSON Adapter Package Export Correction
-
-- Removed the nlohmann/json target from the installed `Paramount::Json` export interface. CMake cannot export a normal FetchContent target as an external package dependency.
-- Kept nlohmann/json as a build-interface dependency for in-tree adapter use.
-- Updated `ParamountCPPConfig.cmake` to call `find_dependency(nlohmann_json 3.11 CONFIG)`, load the optional adapter export, and then attach `nlohmann_json::nlohmann_json` to the imported `Paramount::Json` target.
-- Documented the separation between build-tree dependency wiring and installed-package dependency wiring.
-- The previous packaging correction still failed during CMake generation with FetchContent. This revised correction is committed but awaits local configure, build, and CTest validation.
-
-
-### JSON Installed-Consumer Dependency Test Fix
-
-- Corrected the installed-consumer test to stop passing nlohmann/json's FetchContent build-tree package directory as an installed package. That build-tree config references a generated targets file that is not available in the current FetchContent layout.
-- When the dependency is fetched from source, the test now creates a minimal temporary CMake package configuration that exposes the fetched header directory through the expected imported target. When a real installed package is found, the test continues to use that package.
-- This test-harness correction does not change the installed ParamountCPP package contract: downstream users still provide a real nlohmann/json package.
-- Local validation exposed a scalar encoding defect: `JsonValue{ value }` selects nlohmann/json's initializer-list constructor and produces a one-element array rather than a scalar.
-- Changed the default codec to use direct construction (`JsonValue(value)`) so scalar and container values retain their intended JSON types.
-- Corrected the copy-only custom codec test to use direct construction for its integer scalar as well.
-- The user's latest Windows x64 Debug run confirmed both the adapter test and installed consumer received arrays instead of scalar values. The correction is committed but awaits local validation.
+- Added an installed-package consumer test for the optional component. Consumers request `COMPONENTS Json` and must provide a compatible nlohmann/json CMake package themselves.
+- Added the CMake options `PARAMOUNTCPP_BUILD_JSON_ADAPTER` and `PARAMOUNTCPP_FETCH_JSON_DEPENDENCY`, both disabled by default.
+- Fixed the installed-consumer test harness for FetchContent-provided nlohmann/json without changing the downstream package dependency contract.
+- Fixed scalar encoding to use direct `JsonValue(value)` construction instead of brace initialization, which selected nlohmann/json's initializer-list constructor and produced one-element arrays.
+- The user validated the adapter and installed consumer in both Windows x64 Debug and Release as part of the full 5/5 CTest suites.
