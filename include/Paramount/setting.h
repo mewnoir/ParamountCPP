@@ -397,10 +397,11 @@ namespace Paramount
          * equal value is ignored and no change callback is invoked.
          *
          * @param value Candidate value.
-         * @return true if the stored value changed; false if an equal value
-         * was already stored.
+         * @return true if the stored value changed; false if T supports
+         * equality comparison and an equal value was already stored. For
+         * non-comparable types, the value is assigned and true is returned.
          * @throws std::invalid_argument If the validator rejects the value.
-         * Exceptions thrown by change callbacks propagate to the caller.
+         * Change callback exceptions propagate after the new value has been stored.
          */
         bool Set(const T& value)
         {
@@ -411,10 +412,11 @@ namespace Paramount
          * @brief Assigns a new value, moving it when safe.
          *
          * @param value Candidate value.
-         * @return true if the stored value changed; false if an equal value
-         * was already stored.
+         * @return true if the stored value changed; false if T supports
+         * equality comparison and an equal value was already stored. For
+         * non-comparable types, the value is assigned and true is returned.
          * @throws std::invalid_argument If the validator rejects the value.
-         * Exceptions thrown by change callbacks propagate to the caller.
+         * Change callback exceptions propagate after the new value has been stored.
          */
         bool Set(T&& value)
         {
