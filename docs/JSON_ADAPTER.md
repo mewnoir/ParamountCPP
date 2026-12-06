@@ -28,7 +28,9 @@ target_link_libraries(
 
 Consumers that only use the core continue to use `find_package(ParamountCPP CONFIG REQUIRED)` and `Paramount::ParamountCPP`; they do not need nlohmann/json.
 
-The JSON component's installed CMake target refers to `nlohmann_json::nlohmann_json`. Consumers of `Paramount::Json` must therefore make a compatible nlohmann/json CMake package available to `find_dependency`, typically by installing nlohmann/json through their package manager or dependency provider. Fetching nlohmann/json with `PARAMOUNTCPP_FETCH_JSON_DEPENDENCY` makes it available while building ParamountCPP; it does not bundle or install that dependency for downstream applications.
+When the `Json` component is requested, the package configuration locates nlohmann/json and attaches `nlohmann_json::nlohmann_json` to the imported `Paramount::Json` target. Consumers of `Paramount::Json` must therefore make a compatible nlohmann/json CMake package available to `find_dependency`, typically by installing nlohmann/json through their package manager or dependency provider. Fetching nlohmann/json with `PARAMOUNTCPP_FETCH_JSON_DEPENDENCY` makes it available while building ParamountCPP; it does not bundle or install that dependency for downstream applications.
+
+The adapter's build-tree target links to nlohmann/json directly. Its installed export intentionally leaves that external dependency out of the generated export file; the package configuration attaches the dependency after loading the exported target. This avoids requiring a fetched, non-imported FetchContent target to belong to ParamountCPP's install export set.
 
 ## Serialize and Restore Settings
 

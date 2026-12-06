@@ -89,7 +89,6 @@ if(PARAMOUNTCPP_BUILD_JSON_ADAPTER)
             "$<BUILD_INTERFACE:Paramount::ParamountCPP>"
             "$<BUILD_INTERFACE:nlohmann_json::nlohmann_json>"
             "$<INSTALL_INTERFACE:Paramount::ParamountCPP>"
-            "$<INSTALL_INTERFACE:nlohmann_json::nlohmann_json>"
     )
 
     install(

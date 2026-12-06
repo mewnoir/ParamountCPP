@@ -1,6 +1,6 @@
 # ParamountCPP Project Status
 
-Last updated: 2026-12-05
+Last updated: 2026-12-06
 
 ## Project Overview
 
@@ -128,7 +128,6 @@ The agreed direction is a per-Setting hybrid model:
 - Categories may optionally expose a display name, description, and ordering value. Automatically derived categories require no separate declaration or metadata.
 
 Category metadata is descriptive and does not alter category identity, Setting identifiers, or Setting values. Category definitions and presentation metadata belong to each Registry rather than to Settings, allowing the same Setting to be presented differently by independent Registries.
-
 Malformed identifiers and explicit category paths with empty period-delimited segments are rejected without normalization. Explicit paths use `.` as the hierarchy delimiter; an omitted explicit path represents Registry-root assignment. Category metadata may define an integer `Order`, with ascending order and deterministic path-based tie-breaking. Category enumeration exposes a hierarchical tree with direct Settings, child categories, and separately enumerated root Settings. Explicit empty categories are supported; automatically derived categories exist only while required by registered Settings. The implemented syntax accepts ASCII letters, digits, underscores, and hyphens within non-empty segments. Whitespace and other characters are rejected, and lookup and ordering are case-sensitive.
 
 ### Callbacks
@@ -257,8 +256,7 @@ These are agreed architectural directions, not finalized public API signatures.
 - Store change callbacks, apply callbacks, and validators behind shared ownership.
 - Snapshot callback lists by copying shared references rather than copying user-defined callable targets.
 - Retain the active validator through shared ownership during validation, so clearing or replacing it cannot destroy the callable currently executing.
-- Preserve active callback lifetimes when callbacks are removed or replaced during dispatch.
-- Add regression coverage proving that normal change dispatch, apply dispatch, and validation do not copy callable targets.
+- Preserve active callback lifetimes when callbacks are removed or replaced during dispatch.- Add regression coverage proving that normal change dispatch, apply dispatch, and validation do not copy callable targets.
 - Verify that Registry Set, Apply, RestoreValue, and RestoreSnapshot finish their current operation after a callback unregisters the Setting, provided the Setting itself remains alive.
 - Verify that Registry MarkSaved finishes preparing the saved baseline when a user-defined value copy unregisters the Setting.
 - Clarify that a Setting must remain alive not only while Registrations are active, but also until every in-flight Registry operation and callback or validator dispatch using it has completed. Unregistration does not cancel an operation already in progress.
@@ -352,3 +350,11 @@ At the start of a future ParamountCPP session:
 - Local compilation and runtime validation of this adapter are pending user verification.
 
 - Follow-up packaging correction: export `Paramount::Json` separately from the core target set, expose its build/install dependencies through generator expressions, and load its export only when the `Json` component is requested. Added an installed-package consumer test for the optional adapter. The consumer must provide an independently discoverable nlohmann/json package.
+
+### JSON Adapter Package Export Correction
+
+- Removed the nlohmann/json target from the installed `Paramount::Json` export interface. CMake cannot export a normal FetchContent target as an external package dependency.
+- Kept nlohmann/json as a build-interface dependency for in-tree adapter use.
+- Updated `ParamountCPPConfig.cmake` to call `find_dependency(nlohmann_json 3.11 CONFIG)`, load the optional adapter export, and then attach `nlohmann_json::nlohmann_json` to the imported `Paramount::Json` target.
+- Documented the separation between build-tree dependency wiring and installed-package dependency wiring.
+- The previous packaging correction still failed during CMake generation with FetchContent. This revised correction is committed but awaits local configure, build, and CTest validation.
