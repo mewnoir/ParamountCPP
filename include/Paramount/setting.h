@@ -136,7 +136,15 @@ namespace Paramount
         using ApplyCallback = std::function<void(const T&)>;
         using Validator = std::function<std::optional<std::string>(const T&)>;
 
-        Setting(std::string identifier, T defaultValue)
+        Setting(std::string identifier, const T& defaultValue)
+            : SettingBase{ std::move(identifier) },
+              m_DefaultValue{ defaultValue },
+              m_Value{ m_DefaultValue },
+              m_SavedValue{ std::make_unique<T>(m_DefaultValue) }
+        {
+        }
+
+        Setting(std::string identifier, T&& defaultValue)
             : SettingBase{ std::move(identifier) },
               m_DefaultValue{ std::move_if_noexcept(defaultValue) },
               m_Value{ m_DefaultValue },
@@ -144,7 +152,23 @@ namespace Paramount
         {
         }
 
-        Setting(std::string identifier, T defaultValue, std::string categoryPath)
+        Setting(
+            std::string identifier,
+            const T& defaultValue,
+            std::string categoryPath
+        )
+            : SettingBase{ std::move(identifier), std::move(categoryPath) },
+              m_DefaultValue{ defaultValue },
+              m_Value{ m_DefaultValue },
+              m_SavedValue{ std::make_unique<T>(m_DefaultValue) }
+        {
+        }
+
+        Setting(
+            std::string identifier,
+            T&& defaultValue,
+            std::string categoryPath
+        )
             : SettingBase{ std::move(identifier), std::move(categoryPath) },
               m_DefaultValue{ std::move_if_noexcept(defaultValue) },
               m_Value{ m_DefaultValue },
@@ -210,29 +234,14 @@ namespace Paramount
             return static_cast<bool>(m_Validator);
         }
 
-        bool Set(T value)
+        bool Set(const T& value)
         {
-            ValidateValue(value);
+            return SetImpl(value);
+        }
 
-            if constexpr (Detail::EqualityComparable<T>)
-            {
-                if (m_Value == value)
-                    return false;
-            }
-
-            T previousValue = m_Value;
-            T currentValue = value;
-            const auto callbacks = m_Callbacks;
-
-            if constexpr (std::is_nothrow_move_assignable_v<T>)
-                m_Value = std::move(value);
-            else
-                m_Value = value;
-
-            for (const auto& callback : callbacks)
-                (*callback.second)(previousValue, currentValue);
-
-            return true;
+        bool Set(T&& value)
+        {
+            return SetImpl(std::move_if_noexcept(value));
         }
 
         bool Reset()
@@ -338,6 +347,31 @@ namespace Paramount
         }
 
     private:
+        bool SetImpl(T value)
+        {
+            ValidateValue(value);
+
+            if constexpr (Detail::EqualityComparable<T>)
+            {
+                if (m_Value == value)
+                    return false;
+            }
+
+            T previousValue = m_Value;
+            T currentValue = value;
+            const auto callbacks = m_Callbacks;
+
+            if constexpr (std::is_nothrow_move_assignable_v<T>)
+                m_Value = std::move(value);
+            else
+                m_Value = value;
+
+            for (const auto& callback : callbacks)
+                (*callback.second)(previousValue, currentValue);
+
+            return true;
+        }
+
         static void ValidateValue(const Validator& validator, const T& value)
         {
             const std::optional<std::string> error = validator(value);

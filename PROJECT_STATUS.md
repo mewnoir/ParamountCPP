@@ -316,6 +316,15 @@ The latest callable ownership block changes private Setting storage for change c
 
 The subsequent Registry in-flight operation audit added regression coverage for `RestoreValue`, `RestoreSnapshot`, and `MarkSaved` when the current Setting unregisters during its operation. The current operation completes while the Setting remains alive. The first local validation attempt exposed a test declaration-order error: `ReentrantCopyValue` was defined after the test that used it. The type definition has now been moved before that test. The corrected block was validated by the user in Windows x64 Debug and Release: configure and build succeeded, and both CTest tests passed in each configuration.
 
+## Latest API Ergonomics Audit
+
+- Found that the by-value Setting constructors and `Set(T)` prevented copy-only value types with explicitly deleted move constructors from being supplied as temporaries, despite the documented copy-constructible/copy-assignable requirement.
+- Replaced the by-value public overloads with const-reference and rvalue-reference overloads. Rvalue paths use `std::move_if_noexcept`, preserving non-throwing move optimizations while copying copy-only or potentially-throwing-move values.
+- Added regression coverage for copy-only temporary construction, explicit-category construction, and mutation through a temporary.
+- Updated the usage guide to describe the supported copy-only value semantics.
+- Replaced the root-only `/out/` ignore rule with `[Oo]ut/`, which also ignores differently-cased and nested output directories.
+- Audited the current branch tree: no files under `out/` are tracked at the current base commit. The ignore-rule change therefore prevents future build output from entering Git; it does not need a mass untracking commit.
+
 ## Continuity Instructions
 
 At the start of a future ParamountCPP session:

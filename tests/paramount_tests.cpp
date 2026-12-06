@@ -1164,6 +1164,27 @@ namespace
     static_assert(!std::is_move_constructible_v<CopyOnlyValue>);
     static_assert(!std::is_move_assignable_v<CopyOnlyValue>);
 
+    void TestCopyOnlyTemporaryValues()
+    {
+        Paramount::Setting<CopyOnlyValue> value{
+            "custom.copy_only_temporary",
+            CopyOnlyValue{ 10 }
+        };
+
+        Require(value.Get().Value == 10);
+        Require(value.Set(CopyOnlyValue{ 20 }));
+        Require(value.Get().Value == 20);
+
+        Paramount::Setting<CopyOnlyValue> categorizedValue{
+            "custom.copy_only_categorized_temporary",
+            CopyOnlyValue{ 30 },
+            "custom.copy_only"
+        };
+
+        Require(categorizedValue.Get().Value == 30);
+        Require(categorizedValue.GetCategoryPath() == "custom.copy_only");
+    }
+
     struct ThrowingCopyValue
     {
         explicit ThrowingCopyValue(int value)
@@ -1954,6 +1975,7 @@ int main()
     TestSettingPreparesNotificationsBeforeMutation();
     TestMarkSavedPreservesBaselineWhenCopyFails();
     TestCopyOnlyValueSupport();
+    TestCopyOnlyTemporaryValues();
     TestRegistrySnapshot();
     TestSnapshotRestorationFailures();
     TestSnapshotRestorationUsesValidationAndCallbacks();

@@ -12,7 +12,7 @@
 *~
 
 # Build directories
-/out/
+[Oo]ut/
 /build/
 /cmake-build-*/
 [Bb]uild/

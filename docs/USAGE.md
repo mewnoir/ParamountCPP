@@ -55,6 +55,8 @@ public:
 
 A Setting owns its value, default value, and callbacks. The application owns the Setting object itself.
 
+Copy-constructible, copy-assignable value types are supported even when they explicitly delete their move constructor and move-assignment operator. Setting constructors and `Set()` accept both lvalues and rvalues; rvalues are moved only when the move constructor is non-throwing, otherwise they are copied. This also allows copy-only values to be supplied directly as temporaries.
+
 Choose the declaration pattern according to ownership and initialization needs:
 
 - Use an `inline` namespace-scope Setting for simple application-wide settings declared in a header.
