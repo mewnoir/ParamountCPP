@@ -170,6 +170,12 @@ namespace
         auto registration = registry.Register(values);
 
         CodecRegistry codecs;
+        const JsonValue document{
+            { "version", 1 },
+            { "settings", { { "application.values", JsonValue::array({ 7, 8 }) } } }
+        };
+        const auto missingCodec = Deserialize(registry, document, codecs);
+        Require(missingCodec.Status == DeserializeStatus::MissingCodec);
 
         bool missingCodecThrown = false;
 
@@ -193,6 +199,81 @@ namespace
 
         Require(result.Succeeded());
         Require(values.Get() == std::vector<int>({ 1, 2, 3 }));
+    }
+
+    struct CopyOnlyValue
+    {
+        explicit CopyOnlyValue(int value)
+            : Value{ value }
+        {
+        }
+
+        CopyOnlyValue(const CopyOnlyValue&) = default;
+        CopyOnlyValue& operator=(const CopyOnlyValue&) = default;
+        CopyOnlyValue(CopyOnlyValue&&) = delete;
+        CopyOnlyValue& operator=(CopyOnlyValue&&) = delete;
+
+        int Value = 0;
+    };
+
+    void TestDecodeFailuresDoNotMutateRegistry()
+    {
+        Paramount::Setting<int> first{ "a.valid", 1 };
+        Paramount::Setting<int> second{ "b.invalid", 2 };
+
+        Paramount::Registry registry;
+        auto firstRegistration = registry.Register(first);
+        auto secondRegistration = registry.Register(second);
+
+        CodecRegistry codecs;
+        const JsonValue document{
+            { "version", 1 },
+            {
+                "settings",
+                {
+                    { "a.valid", 10 },
+                    { "b.invalid", JsonValue::object() }
+                }
+            }
+        };
+
+        const auto result = Deserialize(registry, document, codecs);
+
+        Require(result.Status == DeserializeStatus::InvalidValue);
+        Require(result.FailedIdentifier == "b.invalid");
+        Require(first.Get() == 1);
+        Require(second.Get() == 2);
+    }
+
+    void TestCopyOnlyCodec()
+    {
+        Paramount::Setting<CopyOnlyValue> setting{
+            "application.copy_only",
+            CopyOnlyValue{ 42 }
+        };
+
+        Paramount::Registry registry;
+        auto registration = registry.Register(setting);
+
+        CodecRegistry codecs;
+        codecs.Register<CopyOnlyValue>(
+            [](const CopyOnlyValue& value)
+            {
+                return JsonValue{ value.Value };
+            },
+            [](const JsonValue& value)
+            {
+                return CopyOnlyValue{ value.get<int>() };
+            }
+        );
+
+        const JsonValue saved = Serialize(registry, codecs);
+        setting.Set(CopyOnlyValue{ 84 });
+
+        const auto result = Deserialize(registry, saved, codecs);
+
+        Require(result.Succeeded());
+        Require(setting.Get().Value == 42);
     }
 
     void TestValidationAndChangeCallbacks()
@@ -259,6 +340,8 @@ int main()
     TestUnknownSettingsCanBeRejectedOrIgnored();
     TestInvalidDocumentsAndVersions();
     TestCustomContainerCodec();
+    TestDecodeFailuresDoNotMutateRegistry();
+    TestCopyOnlyCodec();
     TestValidationAndChangeCallbacks();
 
     return 0;

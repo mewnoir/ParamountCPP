@@ -67,7 +67,8 @@ namespace Paramount::Adapters::Json
                 },
                 [decoder = std::move(decoder)](const JsonValue& value)
                 {
-                    return std::any{ decoder(value) };
+                    T decodedValue = decoder(value);
+                    return std::any{ std::in_place_type<T>, decodedValue };
                 }
             };
 

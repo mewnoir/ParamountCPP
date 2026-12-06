@@ -7,15 +7,9 @@ The JSON adapter is an optional integration built on [nlohmann/json](https://git
 The adapter is disabled by default. Enable it explicitly when configuring ParamountCPP:
 
 ```powershell
-cmake -S . -B out/build/json-adapter -G Ninja
+cmake -S . -B out/build/json-adapter -G Ninja -DCMAKE_BUILD_TYPE=Debug -DPARAMOUNTCPP_BUILD_JSON_ADAPTER=ON -DPARAMOUNTCPP_FETCH_JSON_DEPENDENCY=ON
 cmake --build out/build/json-adapter
 ctest --test-dir out/build/json-adapter --output-on-failure
-```
-
-To enable the adapter and let CMake fetch nlohmann/json when it is not installed:
-
-```powershell
-cmake -S . -B out/build/json-adapter -G Ninja -DCMAKE_BUILD_TYPE=Debug -DPARAMOUNTCPP_BUILD_JSON_ADAPTER=ON -DPARAMOUNTCPP_FETCH_JSON_DEPENDENCY=ON
 ```
 
 When `PARAMOUNTCPP_FETCH_JSON_DEPENDENCY` is enabled, CMake first searches for an installed nlohmann/json package and fetches version 3.12.0 only when no suitable package is available. Leave this option disabled when the dependency is already provided by the consuming environment.
