@@ -275,7 +275,7 @@ namespace
         codecs.Register<CopyOnlyValue>(
             [](const CopyOnlyValue& value)
             {
-                return JsonValue{ value.Value };
+                return JsonValue(value.Value);
             },
             [](const JsonValue& value)
             {
