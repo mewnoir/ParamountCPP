@@ -1,7 +1,25 @@
 # C++ API Reference
 
-The API reference is generated from the public headers under include/Paramount using Doxygen.
+The API reference is generated from the public headers under `include/Paramount` using Doxygen.
 
-[Open the generated API reference](https://mewnoir.github.io/ParamountCPP/api/index.html){ .md-button .md-button--primary }
+[Open the generated API reference](../api/index.html){ .md-button .md-button--primary }
 
-The reference covers the public Setting, Registry, Registration, snapshot, and adapter declarations. The generated pages are published alongside this guide when the documentation site is deployed.
+## Build the reference locally
+
+From the repository root, run the documentation build script:
+
+```powershell
+.\scripts\build_docs.ps1
+```
+
+The script generates the Doxygen HTML reference, builds the MkDocs site, and places the API reference under `build/site/api`.
+
+To preview the complete site locally:
+
+```powershell
+.\.venv-docs\Scripts\python.exe -m http.server 8000 --directory build/site
+```
+
+Open [http://localhost:8000](http://localhost:8000), then use the button above or navigate to [http://localhost:8000/api/index.html](http://localhost:8000/api/index.html).
+
+The reference covers the public Setting, Registry, Registration, snapshot, and adapter declarations. The generated API pages are included in the published documentation site.
