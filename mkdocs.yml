@@ -34,10 +34,11 @@ nav:
   - Reference:
       - C++ API: api-reference.md
       - Architecture: ARCHITECTURE.md
-  - Changelog: ../CHANGELOG.md
+  - Changelog: changelog.md
 
 markdown_extensions:
   - admonition
+  - attr_list
   - pymdownx.details
   - pymdownx.superfences
   - toc:
