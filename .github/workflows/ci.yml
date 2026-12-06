@@ -1,0 +1,74 @@
+name: Build and Test
+
+on:
+  push:
+    branches:
+      - master
+      - setup/library-foundation
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows x64 Debug
+            os: windows-latest
+            preset: x64-debug
+          - name: Linux Debug
+            os: ubuntu-latest
+            preset: linux-debug
+          - name: macOS Debug
+            os: macos-latest
+            preset: macos-debug
+          - name: Windows x64 Release
+            os: windows-latest
+            preset: x64-release
+          - name: Linux Release
+            os: ubuntu-latest
+            preset: linux-release
+          - name: macOS Release
+            os: macos-latest
+            preset: macos-release
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up MSVC
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Configure
+        run: cmake --preset ${{ matrix.preset }}
+
+      - name: Build
+        run: cmake --build --preset ${{ matrix.preset }}
+
+      - name: Run tests
+        run: ctest --preset ${{ matrix.preset }}
+
+  json-adapter:
+    name: Linux JSON Adapter
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Configure
+        run: >
+          cmake -S . -B out/build/json-adapter -G Ninja
+          -DCMAKE_BUILD_TYPE=Debug
+          -DPARAMOUNTCPP_BUILD_JSON_ADAPTER=ON
+          -DPARAMOUNTCPP_FETCH_JSON_DEPENDENCY=ON
+
+      - name: Build
+        run: cmake --build out/build/json-adapter
+
+      - name: Run tests
+        run: ctest --test-dir out/build/json-adapter --output-on-failure
