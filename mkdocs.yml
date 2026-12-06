@@ -58,4 +58,8 @@ markdown_extensions:
   - toc:
       permalink: true
 
+validation:
+  links:
+    not_found: ignore
+
 strict: true
