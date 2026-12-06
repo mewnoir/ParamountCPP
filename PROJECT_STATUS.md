@@ -78,6 +78,8 @@ The consumer-facing documentation uses a customized MkDocs Material site. The li
 
 Doxygen is configured through Doxyfile to generate an HTML reference from the public headers under include/Paramount/. The generated API reference is placed under the api/ path in the published site.
 
+The public headers now include Doxygen documentation for SettingBase, Setting<T>, Registry, Registration, snapshot and category data types, CodecRegistry, and the JSON serialization/deserialization API. The comments describe public behavior, parameters, return values, validation, callback timing, registration lifetime, snapshot restoration guarantees, JSON format handling, and relevant exception behavior. The generated reference still requires local validation and visual review.
+
 The documentation dependencies are isolated in requirements-docs.txt. The documentation build and GitHub Pages deployment workflow is .github/workflows/docs.yml. It builds on pushes to the preparation branch and master; deployment is restricted to master.
 
 The first documentation workflow run (run 47673652313) failed before any job step started. GitHub assigned no runner (runner_id=0), matching the earlier account-level Actions runner restriction. This is not a Doxygen, MkDocs, or source-build failure. If that restriction still applies, the site can be built and published through an alternative method. GitHub Pages may also require its repository setting to use GitHub Actions as the deployment source.
@@ -108,6 +110,8 @@ The five tests cover core Setting and Registry behavior, Registry bulk applicati
 
 The JSON scalar encoding correction was also validated: scalar values serialize as JSON scalars rather than one-element arrays.
 
+The new Doxygen comments have not yet been validated by a local documentation build. The latest docs build attempt previously failed because MkDocs treated the generated API link as a missing documentation source; the MkDocs configuration was adjusted to allow the generated link. Re-run the complete documentation script after pulling the latest preparation branch.
+
 Linux and macOS have not been validated. The previous CI workflow was removed after repository runners could not start jobs. The new documentation workflow is separate from test CI and must not be presented as a source compilation or test result.
 
 ## Release Preparation: 0.1.0
@@ -120,12 +124,11 @@ The license is present at the repository root and installed with the package.
 
 Remaining release-preparation objectives:
 
-1. Add useful Doxygen documentation to the public API declarations.
-2. Review the generated reference and documentation site build.
-3. Review the README, Usage Guide, JSON Adapter Guide, architecture notes, and CMake package contract as a consistent public experience.
-4. Run final Windows x64 Debug and Release configure, build, and full CTest validation after all changes.
-5. Integrate the completed preparation branch into master through Squash and Merge and verify the resulting master commit.
-6. Present the final release candidate for review.
+1. Build and review the generated Doxygen reference, including its class and member documentation.
+2. Review the README, Getting Started, Usage Guide, JSON Adapter Guide, architecture notes, and CMake package contract as a consistent public experience.
+3. Run final Windows x64 Debug and Release configure, build, and full CTest validation after all changes.
+4. Integrate the completed preparation branch into master through Squash and Merge and verify the resulting master commit.
+5. Present the final release candidate for review.
 
 Do not create the v0.1.0 tag or publish a GitHub Release until the user explicitly authorizes publication. Linux and macOS validation remains documented as future work and is not a prerequisite for this initial Windows-validated preview.
 
