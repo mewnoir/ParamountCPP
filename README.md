@@ -5,7 +5,7 @@ A lightweight, typed settings and configuration library for C++ applications.
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-blue.svg)](https://en.cppreference.com/w/cpp/20)
 [![CMake](https://img.shields.io/badge/CMake-3.22.1%2B-064F8C.svg)](https://cmake.org/)
-![Platform](https://img.shields.io/badge/Platform-Windows-lightgrey.svg)
+![Platform](https://img.shields.io/badge/Tested-Windows%20x64-lightgrey.svg)
 
 > **Status: 0.1.0 preview.** The library is implemented and its test suite has passed on Windows x64 in Debug and Release configurations. Other platforms have not yet been validated.
 
