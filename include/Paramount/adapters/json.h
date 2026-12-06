@@ -81,7 +81,7 @@ namespace Paramount::Adapters::Json
             Register<T>(
                 [](const T& value)
                 {
-                    return JsonValue{ value };
+                    return JsonValue(value);
                 },
                 [](const JsonValue& value)
                 {
