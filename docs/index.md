@@ -1,5 +1,3 @@
-# ParamountCPP
-
 <div class="hero" markdown>
 
 # Settings that stay out of your way
