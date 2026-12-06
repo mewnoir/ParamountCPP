@@ -11,6 +11,7 @@ on:
       - "include/Paramount/**"
       - "mkdocs.yml"
       - "requirements-docs.txt"
+      - "scripts/build_docs.ps1"
       - ".github/workflows/docs.yml"
   workflow_dispatch:
 
@@ -44,13 +45,13 @@ jobs:
       - name: Generate C++ API reference
         run: doxygen Doxyfile
 
+      - name: Stage generated API reference
+        run: |
+          mkdir -p docs/api
+          cp -R build/doxygen/html/. docs/api/
+
       - name: Build documentation site
         run: mkdocs build --strict --site-dir build/site
-
-      - name: Add generated API reference
-        run: |
-          mkdir -p build/site/api
-          cp -R build/doxygen/html/. build/site/api/
 
       - name: Upload Pages artifact
         if: github.ref == 'refs/heads/master'
