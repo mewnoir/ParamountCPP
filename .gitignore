@@ -11,6 +11,10 @@
 *.swo
 *~
 
+# Local development environments
+/.venv/
+/.venv-*/
+
 # Build directories
 [Oo]ut/
 /build/
