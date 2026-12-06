@@ -1,33 +1,113 @@
 # ParamountCPP
 
-**Typed application settings and runtime configuration for C++20.**
+<div class="hero" markdown>
 
-ParamountCPP provides a compact foundation for declaring settings, validating values, reacting to changes, and accessing configuration at runtime. The core stays independent of serialization and storage choices.
+# Settings that stay out of your way
 
-## Explore the documentation
+ParamountCPP is a lightweight C++20 library for declaring typed application settings, validating changes, and coordinating runtime access without dictating how your application stores or presents configuration.
 
-### [Getting Started](getting-started.md)
+[Get started](getting-started.md){ .md-button .md-button--primary }
+[Explore the API](api-reference.md){ .md-button }
 
-Install the library and connect it to a CMake application.
+</div>
 
-### [Usage Guide](USAGE.md)
+---
 
-Learn about Settings, Registries, callbacks, categories, snapshots, and saved state.
+## A focused foundation for application configuration
 
-### [JSON Adapter](JSON_ADAPTER.md)
+<div class="grid cards" markdown>
 
-Add optional JSON serialization through nlohmann/json.
+- **Typed settings**
 
-### [C++ API Reference](api-reference.md)
+  Declare values with their C++ type, default, and optional validation rules.
 
-Browse the generated reference for the public headers.
+- **Runtime access**
 
-## Design at a glance
+  Register settings and find or update them by stable identifiers through a Registry.
 
-- **Typed values:** use Setting<T> with a default value and optional validation.
-- **Runtime registry:** find and update settings through stable identifiers.
-- **Explicit application:** choose when callbacks apply values to your application.
-- **Consumer-owned persistence:** capture snapshots and use the format or storage system you prefer.
-- **Optional integrations:** keep third-party serialization dependencies out of the core.
+- **Explicit behavior**
 
-ParamountCPP is currently in its **0.1.0 preview**. Its public API is implemented and validated on Windows x64 in Debug and Release configurations. Linux and macOS builds have not yet been validated.
+  Separate value-change notifications from applying values to the running application.
+
+- **Persistence freedom**
+
+  Capture and restore format-independent snapshots. Choose your own storage format.
+
+- **Optional JSON support**
+
+  Add the nlohmann/json adapter only when your application needs it.
+
+- **No required third-party dependencies**
+
+  Keep the core small and independent of UI frameworks, filesystems, and serialization libraries.
+
+</div>
+
+## A small example
+
+```cpp
+#include <Paramount/paramount.h>
+
+Paramount::Setting<int> WindowWidth{ "window.width", 1280 };
+
+int main()
+{
+    Paramount::Registry settings;
+    auto registration = settings.Register(WindowWidth);
+
+    WindowWidth.AddOnChanged(
+        [](const int& previous, const int& current)
+        {
+            // React to a stored value change.
+        }
+    );
+
+    WindowWidth.AddOnApply(
+        [](const int& width)
+        {
+            // Apply the value to the application.
+        }
+    );
+
+    WindowWidth.Set(1920);
+    settings.ApplyAll();
+}
+```
+
+A Setting owns its value and callbacks. A Registry provides non-owning runtime access, while the RAII Registration controls how long that Setting remains registered.
+
+## Where to go next
+
+<div class="grid cards" markdown>
+
+- **Getting Started**
+
+  Install ParamountCPP and link it to a CMake application.
+
+  [Read the guide](getting-started.md)
+
+- **Usage Guide**
+
+  Learn about registration, callbacks, validation, snapshots, and saved-state tracking.
+
+  [Explore usage](USAGE.md)
+
+- **JSON Adapter**
+
+  Serialize and restore settings with the optional nlohmann/json integration.
+
+  [Read about JSON](JSON_ADAPTER.md)
+
+- **C++ API Reference**
+
+  Browse the generated reference for the public headers.
+
+  [Open API reference](api-reference.md)
+
+</div>
+
+## Project status
+
+ParamountCPP **0.1.0 preview** is validated on Windows x64 with MSVC in Debug and Release configurations. Linux and macOS have not yet been validated.
+
+The initial API is a preview and is not yet promised to be stable for a 1.0 release.
