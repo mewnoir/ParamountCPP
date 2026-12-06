@@ -86,13 +86,22 @@ if(PARAMOUNTCPP_BUILD_JSON_ADAPTER)
     target_link_libraries(
         ParamountCPPJson
         INTERFACE
-            Paramount::ParamountCPP
-            nlohmann_json::nlohmann_json
+            "$<BUILD_INTERFACE:Paramount::ParamountCPP>"
+            "$<BUILD_INTERFACE:nlohmann_json::nlohmann_json>"
+            "$<INSTALL_INTERFACE:Paramount::ParamountCPP>"
+            "$<INSTALL_INTERFACE:nlohmann_json::nlohmann_json>"
     )
 
     install(
         TARGETS ParamountCPPJson
-        EXPORT ParamountCPPTargets
+        EXPORT ParamountCPPJsonTargets
+    )
+
+    install(
+        EXPORT ParamountCPPJsonTargets
+        FILE ParamountCPPJsonTargets.cmake
+        NAMESPACE Paramount::
+        DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/ParamountCPP"
     )
 endif()
 
@@ -144,6 +153,32 @@ if(BUILD_TESTING)
         add_test(
             NAME ParamountCPPJsonTests
             COMMAND ParamountCPPJsonTests
+        )
+
+        add_test(
+            NAME ParamountCPPJsonInstallConsumer
+            COMMAND
+                "${CMAKE_COMMAND}"
+                "-DParamountCPPBuildDir=${CMAKE_BINARY_DIR}"
+                "-DParamountCPPExampleSourceDir=${CMAKE_CURRENT_SOURCE_DIR}/tests/json_install_consumer"
+                "-DParamountCPPTestDir=${CMAKE_CURRENT_BINARY_DIR}/tests/json-install-consumer"
+                "-DParamountCPPGenerator=${CMAKE_GENERATOR}"
+                "-DParamountCPPGeneratorPlatform=${CMAKE_GENERATOR_PLATFORM}"
+                "-DParamountCPPGeneratorToolset=${CMAKE_GENERATOR_TOOLSET}"
+                "-DParamountCPPBuildType=${CMAKE_BUILD_TYPE}"
+                "-DParamountCPPCxxCompiler=${CMAKE_CXX_COMPILER}"
+                "-DParamountCPPInstallBinDir=${CMAKE_INSTALL_BINDIR}"
+                "-DParamountCPPInstallLibDir=${CMAKE_INSTALL_LIBDIR}"
+                "-DParamountCPPCtestCommand=${CMAKE_CTEST_COMMAND}"
+                "-Dnlohmann_json_DIR=${nlohmann_json_DIR}"
+                "-Dnlohmann_json_BINARY_DIR=${nlohmann_json_BINARY_DIR}"
+                -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/run_install_consumer.cmake"
+        )
+
+        set_tests_properties(
+            ParamountCPPJsonInstallConsumer
+            PROPERTIES
+                TIMEOUT 120
         )
     endif()
 

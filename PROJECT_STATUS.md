@@ -350,3 +350,5 @@ At the start of a future ParamountCPP session:
 - Added adapter tests for built-in and custom codecs, round trips, partial restoration, unknown identifiers, unsupported document versions, missing codecs, validation, and change callbacks.
 - Added a dedicated CI job that fetches nlohmann/json and builds/tests the optional adapter.
 - Local compilation and runtime validation of this adapter are pending user verification.
+
+- Follow-up packaging correction: export `Paramount::Json` separately from the core target set, expose its build/install dependencies through generator expressions, and load its export only when the `Json` component is requested. Added an installed-package consumer test for the optional adapter. The consumer must provide an independently discoverable nlohmann/json package.

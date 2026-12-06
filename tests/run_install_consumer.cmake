@@ -49,6 +49,14 @@ set(configure_command
     "-DCMAKE_CXX_COMPILER=${ParamountCPPCxxCompiler}"
 )
 
+if(DEFINED nlohmann_json_DIR
+    AND EXISTS "${nlohmann_json_DIR}/nlohmann_jsonConfig.cmake")
+    list(APPEND configure_command "-Dnlohmann_json_DIR=${nlohmann_json_DIR}")
+elseif(DEFINED nlohmann_json_BINARY_DIR
+    AND EXISTS "${nlohmann_json_BINARY_DIR}/nlohmann_jsonConfig.cmake")
+    list(APPEND configure_command "-Dnlohmann_json_DIR=${nlohmann_json_BINARY_DIR}")
+endif()
+
 if(DEFINED ParamountCPPGeneratorPlatform
     AND NOT ParamountCPPGeneratorPlatform STREQUAL "")
     list(APPEND configure_command -A "${ParamountCPPGeneratorPlatform}")
