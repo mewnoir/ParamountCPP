@@ -78,7 +78,7 @@ The consumer-facing documentation uses a customized MkDocs Material site. The li
 
 Doxygen is configured through Doxyfile to generate an HTML reference from the public headers under include/Paramount/. The generated API reference is placed under the api/ path in the published site.
 
-The public headers now include Doxygen documentation for SettingBase, Setting<T>, Registry, Registration, snapshot and category data types, CodecRegistry, and the JSON serialization/deserialization API. The comments describe public behavior, parameters, return values, validation, callback timing, registration lifetime, snapshot restoration guarantees, JSON format handling, and relevant exception behavior. The generated reference still requires local validation and visual review.
+The public headers now include Doxygen documentation for SettingBase, Setting<T>, Registry, Registration, snapshot and category data types, CodecRegistry, and the JSON serialization/deserialization API. The comments describe public behavior, parameters, return values, validation, callback timing, registration lifetime, snapshot restoration guarantees, JSON format handling, and relevant exception behavior. The generated reference still requires local validation and visual review. The PowerShell build script and GitHub Pages workflow stage Doxygen's HTML under docs/api before MkDocs runs, allowing the generated API link to be checked while keeping strict link validation enabled. The local script removes this temporary staging directory after the site is built.
 
 The documentation dependencies are isolated in requirements-docs.txt. The documentation build and GitHub Pages deployment workflow is .github/workflows/docs.yml. It builds on pushes to the preparation branch and master; deployment is restricted to master.
 
@@ -110,7 +110,7 @@ The five tests cover core Setting and Registry behavior, Registry bulk applicati
 
 The JSON scalar encoding correction was also validated: scalar values serialize as JSON scalars rather than one-element arrays.
 
-The new Doxygen comments have not yet been validated by a local documentation build. The latest docs build attempt previously failed because MkDocs treated the generated API link as a missing documentation source; the MkDocs configuration was adjusted to allow the generated link. Re-run the complete documentation script after pulling the latest preparation branch.
+The new Doxygen comments have not yet been validated by a local documentation build. The build process now stages the generated Doxygen HTML inside the MkDocs source tree before building, so the API link can be validated without disabling strict link checking. Re-run the complete documentation script after pulling the latest preparation branch.
 
 Linux and macOS have not been validated. The previous CI workflow was removed after repository runners could not start jobs. The new documentation workflow is separate from test CI and must not be presented as a source compilation or test result.
 
