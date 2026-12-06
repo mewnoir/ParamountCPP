@@ -4,41 +4,23 @@
 
 ParamountCPP provides a compact foundation for declaring settings, validating values, reacting to changes, and accessing configuration at runtime. The core stays independent of serialization and storage choices.
 
-<div class="grid cards" markdown>
+## Explore the documentation
 
--   :material-rocket-launch: **Getting Started**
+### [Getting Started](getting-started.md)
 
-    ---
+Install the library and connect it to a CMake application.
 
-    Install the library and connect it to a CMake application.
+### [Usage Guide](USAGE.md)
 
-    [:octicons-arrow-right-24: Get started](getting-started.md)
+Learn about Settings, Registries, callbacks, categories, snapshots, and saved state.
 
--   :material-book-open-variant: **Usage Guide**
+### [JSON Adapter](JSON_ADAPTER.md)
 
-    ---
+Add optional JSON serialization through nlohmann/json.
 
-    Learn about Settings, Registries, callbacks, snapshots, and saved state.
+### [C++ API Reference](api-reference.md)
 
-    [:octicons-arrow-right-24: Read the guide](USAGE.md)
-
--   :material-code-json: **JSON Adapter**
-
-    ---
-
-    Add optional JSON serialization through nlohmann/json.
-
-    [:octicons-arrow-right-24: Explore JSON support](JSON_ADAPTER.md)
-
--   :material-api: **C++ API Reference**
-
-    ---
-
-    Browse the generated reference for the public headers.
-
-    [:octicons-arrow-right-24: Open API reference](api-reference.md)
-
-</div>
+Browse the generated reference for the public headers.
 
 ## Design at a glance
 
