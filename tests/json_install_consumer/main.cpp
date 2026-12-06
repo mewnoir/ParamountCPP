@@ -1,5 +1,7 @@
 #include <Paramount/adapters/json.h>
 
+#include <iostream>
+
 int main()
 {
     Paramount::Setting<int> WindowWidth{ "window.width", 1280 };
@@ -18,7 +20,19 @@ int main()
         Codecs
     );
 
-    return Result.Succeeded() && WindowWidth.Get() == 1280
-        ? 0
-        : 1;
+    if (!Result.Succeeded() || WindowWidth.Get() != 1280)
+    {
+        std::cerr
+            << "Installed JSON adapter consumer failed. "
+            << "Status: " << static_cast<int>(Result.Status)
+            << ", restored count: " << Result.RestoredCount
+            << ", current value: " << WindowWidth.Get()
+            << ", message: " << Result.Message
+            << ", document: " << Document.dump()
+            << '\n';
+
+        return 1;
+    }
+
+    return 0;
 }
