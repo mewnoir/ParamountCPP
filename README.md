@@ -12,7 +12,7 @@ The core library has no third-party runtime dependency. An optional JSON adapter
 - Static and instance-owned Setting declarations backed by the same runtime state.
 - Multiple independent Registries with non-owning, movable RAII registrations.
 - Exact-type dynamic reads and writes through string identifiers.
-- Setting validators shared by typed and dynamic mutation.
+- Setting-owned validators shared by typed and dynamic mutation.
 - Separate change and apply callbacks.
 - Explicit per-setting and Registry-wide application.
 - Automatic or explicit hierarchical categories with Registry-scoped metadata.
@@ -53,13 +53,13 @@ cmake --build --preset macos-debug
 
 ## Run Tests
 
-The Windows Debug test preset runs the core tests and the installed-package consumer test:
+Run the test preset for the configuration you built:
 
 ```powershell
 ctest --preset x64-debug --output-on-failure
 ```
 
-For the optional JSON adapter, configure it explicitly:
+For the optional JSON adapter, enable it explicitly when configuring:
 
 ```powershell
 cmake --preset x64-debug -DPARAMOUNTCPP_BUILD_JSON_ADAPTER=ON -DPARAMOUNTCPP_FETCH_JSON_DEPENDENCY=ON
@@ -77,7 +77,7 @@ Install the build to the prefix selected by the configure preset:
 cmake --install out/build/x64-debug
 ```
 
-The installation contains public headers, library artifacts, and CMake package files.
+The installation contains public headers, library artifacts, CMake package files, and the project license.
 
 ## Use from Another CMake Project
 
@@ -111,14 +111,14 @@ target_link_libraries(
 )
 ```
 
-Consumers requesting the `Json` component must provide a compatible nlohmann/json CMake package. See the [JSON Adapter Guide](docs/JSON_ADAPTER.md) for dependency setup, codecs, document format, and restoration behavior.
+Consumers requesting the `Json` component must independently provide a compatible nlohmann/json CMake package. See the [JSON Adapter Guide](docs/JSON_ADAPTER.md) for dependency setup, codecs, document format, and restoration behavior.
 
 ## Project Status
 
-The current development target is **0.1.0**. The initial core API and optional JSON adapter are implemented, and Windows x64 Debug and Release test suites have passed locally. The API is still under review and should be treated as an initial preview rather than a stable 1.0 interface.
+The current release target is **0.1.0**, an initial preview. The core API and optional JSON adapter are implemented. Windows x64 Debug and Release configurations have passed the complete local test suite. Linux and macOS have not yet been validated.
 
-Linux and macOS validation remains pending. The current GitHub Actions run could not start because of an account-level Actions billing restriction; it did not report a source compilation or test failure.
+GitHub Actions workflows are temporarily absent from the repository. Their removal reflects the current runner availability constraint; it does not indicate a source or test failure. Cross-platform validation remains future work.
 
 ## License
 
-ParamountCPP is distributed under the [MIT License](LICENSE). The license is included in source distributions and installed packages under `share/licenses/ParamountCPP`.
+ParamountCPP is distributed under the [MIT License](LICENSE). The license is included in the repository and installed packages under `share/licenses/ParamountCPP`.
