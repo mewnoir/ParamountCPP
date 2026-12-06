@@ -80,7 +80,7 @@ Doxygen is configured through Doxyfile to generate an HTML reference from the pu
 
 The documentation dependencies are isolated in requirements-docs.txt. The documentation build and GitHub Pages deployment workflow is .github/workflows/docs.yml. It builds on pushes to the preparation branch and master; deployment is restricted to master.
 
-The first documentation workflow run is pending verification. GitHub previously prevented all Actions runners from starting because of account-level billing/spending restrictions. If that restriction still applies, the site can be built and published through an alternative method. GitHub Pages may also require its repository setting to use GitHub Actions as the deployment source.
+The first documentation workflow run (run 47673652313) failed before any job step started. GitHub assigned no runner (runner_id=0), matching the earlier account-level Actions runner restriction. This is not a Doxygen, MkDocs, or source-build failure. If that restriction still applies, the site can be built and published through an alternative method. GitHub Pages may also require its repository setting to use GitHub Actions as the deployment source.
 
 Doxygen is free and open-source software. It is used only to generate the API reference and is not a runtime or build dependency of ParamountCPP consumers.
 
