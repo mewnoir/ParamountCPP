@@ -2,7 +2,7 @@
 
 The API reference is generated from the public headers under `include/Paramount` using Doxygen.
 
-[Open the generated API reference](../api/index.html){ .md-button .md-button--primary }
+[Open the generated API reference](api/index.html){ .md-button .md-button--primary }
 
 ## Build the reference locally
 
@@ -12,7 +12,7 @@ From the repository root, run the documentation build script:
 .\scripts\build_docs.ps1
 ```
 
-The script generates the Doxygen HTML reference, builds the MkDocs site, and places the API reference under `build/site/api`.
+The script generates the Doxygen HTML reference, stages it temporarily as part of the MkDocs documentation source, and builds the complete site with the API reference under `build/site/api`.
 
 To preview the complete site locally:
 
