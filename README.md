@@ -42,26 +42,76 @@ target_link_libraries(
 
 Make the installation prefix available through `CMAKE_PREFIX_PATH` or `ParamountCPP_DIR`.
 
-## A Quick Example
+## Use Settings in Your Application
+
+The example below declares two settings, registers them, connects change and apply callbacks, updates their values, and applies the configuration:
 
 ```cpp
 #include <Paramount/paramount.h>
 
-Paramount::Setting<int> WindowWidth{ "window.width", 1280 };
+#include <iostream>
 
 int main()
 {
-    Paramount::Registry settings;
-    auto registration = settings.Register(WindowWidth);
+    int appliedWindowWidth = 1280;
+    bool appliedVSync = true;
 
-    WindowWidth.Set(1920);
+    Paramount::Setting<int> windowWidth{
+        "window.width",
+        1280
+    };
+
+    Paramount::Setting<bool> vSync{
+        "graphics.vsync",
+        true
+    };
+
+    Paramount::Registry settings;
+
+    auto widthRegistration = settings.Register(windowWidth);
+    auto vSyncRegistration = settings.Register(vSync);
+
+    windowWidth.AddOnChanged(
+        [](const int& previous, const int& current)
+        {
+            std::cout << "Window width changed from "
+                      << previous << " to " << current << '\\n';
+        }
+    );
+
+    windowWidth.AddOnApply(
+        [&appliedWindowWidth](const int& value)
+        {
+            appliedWindowWidth = value;
+        }
+    );
+
+    vSync.AddOnApply(
+        [&appliedVSync](const bool& value)
+        {
+            appliedVSync = value;
+        }
+    );
+
+    windowWidth.Set(1920);
+    vSync.Set(false);
 
     const auto width = settings.Get<int>("window.width");
+    if (!width || *width != 1920)
+        return 1;
+
     settings.ApplyAll();
+
+    if (appliedWindowWidth != 1920 || appliedVSync)
+        return 2;
+
+    return 0;
 }
 ```
 
-A `Setting<T>` owns its value and default. A `Registry` provides runtime lookup and grouped operations. The `Registration` keeps the association active for its lifetime and unregisters automatically when it is destroyed.
+`AddOnChanged` runs immediately after a setting's stored value changes. `AddOnApply` runs only when the application explicitly calls `Apply()` or `Registry::ApplyAll()`. This lets an application distinguish between editing a configuration value and applying it to the actual system.
+
+A `Setting<T>` owns its value, default, and callbacks. A `Registry` provides runtime lookup and bulk operations. Each `Register()` call returns a move-only RAII object; keep it alive while the setting should remain registered. The setting itself must outlive its registration.
 
 ## What You Get
 
