@@ -196,7 +196,7 @@ if(BUILD_TESTING)
             "-DParamountCPPCxxCompiler=${CMAKE_CXX_COMPILER}"
             "-DParamountCPPInstallBinDir=${CMAKE_INSTALL_BINDIR}"
             "-DParamountCPPInstallLibDir=${CMAKE_INSTALL_LIBDIR}"
-                "-DParamountCPPInstallDataDir=${CMAKE_INSTALL_DATADIR}"
+            "-DParamountCPPInstallDataDir=${CMAKE_INSTALL_DATADIR}"
             "-DParamountCPPCtestCommand=${CMAKE_CTEST_COMMAND}"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/run_install_consumer.cmake"
     )
