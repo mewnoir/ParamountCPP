@@ -220,6 +220,11 @@ install(
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}"
 )
 
+install(
+    FILES "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE"
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/ParamountCPP"
+)
+
 configure_package_config_file(
     "${CMAKE_CURRENT_SOURCE_DIR}/cmake/ParamountCPPConfig.cmake.in"
     "${CMAKE_CURRENT_BINARY_DIR}/ParamountCPPConfig.cmake"
