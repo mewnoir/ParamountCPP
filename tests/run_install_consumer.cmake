@@ -52,9 +52,32 @@ set(configure_command
 if(DEFINED nlohmann_json_DIR
     AND EXISTS "${nlohmann_json_DIR}/nlohmann_jsonConfig.cmake")
     list(APPEND configure_command "-Dnlohmann_json_DIR=${nlohmann_json_DIR}")
-elseif(DEFINED nlohmann_json_BINARY_DIR
-    AND EXISTS "${nlohmann_json_BINARY_DIR}/nlohmann_jsonConfig.cmake")
-    list(APPEND configure_command "-Dnlohmann_json_DIR=${nlohmann_json_BINARY_DIR}")
+elseif(DEFINED nlohmann_json_SOURCE_DIR
+    AND EXISTS "${nlohmann_json_SOURCE_DIR}/include/nlohmann/json.hpp")
+    set(nlohmann_package_dir "${ParamountCPPTestDir}/nlohmann-package")
+    file(MAKE_DIRECTORY "${nlohmann_package_dir}")
+
+    file(WRITE
+        "${nlohmann_package_dir}/nlohmann_jsonConfig.cmake"
+        "if(NOT TARGET nlohmann_json::nlohmann_json)\n"
+        "    add_library(nlohmann_json::nlohmann_json INTERFACE IMPORTED)\n"
+        "    set_target_properties(nlohmann_json::nlohmann_json PROPERTIES\n"
+        "        INTERFACE_INCLUDE_DIRECTORIES \"\${nlohmann_json_SOURCE_DIR}/include\")\n"
+        "endif()\n"
+    )
+
+    file(WRITE
+        "${nlohmann_package_dir}/nlohmann_jsonConfigVersion.cmake"
+        "set(PACKAGE_VERSION \"3.12.0\")\n"
+        "if(PACKAGE_FIND_VERSION VERSION_LESS_EQUAL PACKAGE_VERSION)\n"
+        "    set(PACKAGE_VERSION_COMPATIBLE TRUE)\n"
+        "    if(PACKAGE_FIND_VERSION STREQUAL PACKAGE_VERSION)\n"
+        "        set(PACKAGE_VERSION_EXACT TRUE)\n"
+        "    endif()\n"
+        "endif()\n"
+    )
+
+    list(APPEND configure_command "-Dnlohmann_json_DIR=${nlohmann_package_dir}")
 endif()
 
 if(DEFINED ParamountCPPGeneratorPlatform

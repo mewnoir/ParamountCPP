@@ -358,3 +358,11 @@ At the start of a future ParamountCPP session:
 - Updated `ParamountCPPConfig.cmake` to call `find_dependency(nlohmann_json 3.11 CONFIG)`, load the optional adapter export, and then attach `nlohmann_json::nlohmann_json` to the imported `Paramount::Json` target.
 - Documented the separation between build-tree dependency wiring and installed-package dependency wiring.
 - The previous packaging correction still failed during CMake generation with FetchContent. This revised correction is committed but awaits local configure, build, and CTest validation.
+
+
+### JSON Installed-Consumer Dependency Test Fix
+
+- Corrected the installed-consumer test to stop passing nlohmann/json's FetchContent build-tree package directory as an installed package. That build-tree config references a generated targets file that is not available in the current FetchContent layout.
+- When the dependency is fetched from source, the test now creates a minimal temporary CMake package configuration that exposes the fetched header directory through the expected imported target. When a real installed package is found, the test continues to use that package.
+- This test-harness correction does not change the installed ParamountCPP package contract: downstream users still provide a real nlohmann/json package.
+- The JSON adapter runtime test also failed locally, but its exact runtime diagnostic has not yet been captured. Do not infer or silently mask that failure; rerun the isolated test with output enabled before changing its implementation.

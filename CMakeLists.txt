@@ -170,7 +170,7 @@ if(BUILD_TESTING)
                 "-DParamountCPPInstallLibDir=${CMAKE_INSTALL_LIBDIR}"
                 "-DParamountCPPCtestCommand=${CMAKE_CTEST_COMMAND}"
                 "-Dnlohmann_json_DIR=${nlohmann_json_DIR}"
-                "-Dnlohmann_json_BINARY_DIR=${nlohmann_json_BINARY_DIR}"
+                "-Dnlohmann_json_SOURCE_DIR=${nlohmann_json_SOURCE_DIR}"
                 -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/run_install_consumer.cmake"
         )
 
