@@ -1,6 +1,7 @@
 # Doxygen configuration for the public ParamountCPP API.
 
 PROJECT_NAME           = ParamountCPP
+PROJECT_NUMBER         = 0.1.0-preview
 PROJECT_BRIEF          = "Typed application settings and runtime configuration for C++20."
 OUTPUT_DIRECTORY       = build/doxygen
 CREATE_SUBDIRS         = NO

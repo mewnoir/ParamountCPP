@@ -12,8 +12,8 @@
 *~
 
 # Local development environments
-/.venv/
-/.venv-*/
+*.venv/
+*.venv-*/
 
 # Build directories
 [Oo]ut/

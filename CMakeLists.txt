@@ -4,6 +4,7 @@ project(
     ParamountCPP
     VERSION 0.1.0
     DESCRIPTION "A reusable C++ library for managing application settings."
+    HOMEPAGE_URL "https://github.com/mewnoir/ParamountCPP"
     LANGUAGES CXX
 )
 
@@ -169,9 +170,9 @@ if(BUILD_TESTING)
                 "-DParamountCPPInstallBinDir=${CMAKE_INSTALL_BINDIR}"
                 "-DParamountCPPInstallLibDir=${CMAKE_INSTALL_LIBDIR}"
                 "-DParamountCPPInstallDataDir=${CMAKE_INSTALL_DATADIR}"
-                "-DParamountCPPCtestCommand=${CMAKE_CTEST_COMMAND}"
                 "-Dnlohmann_json_DIR=${nlohmann_json_DIR}"
                 "-Dnlohmann_json_SOURCE_DIR=${nlohmann_json_SOURCE_DIR}"
+                "-DParamountCPPCtestCommand=${CMAKE_CTEST_COMMAND}"
                 -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/run_install_consumer.cmake"
         )
 
