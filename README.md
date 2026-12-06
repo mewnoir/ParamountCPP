@@ -121,4 +121,4 @@ Linux and macOS validation remains pending. The current GitHub Actions run could
 
 ## License
 
-A license has not yet been selected. Do not assume that this repository grants permissions to use, modify, or redistribute the code until a license is added.
+ParamountCPP is distributed under the [MIT License](LICENSE). The license is included in source distributions and installed packages under `share/licenses/ParamountCPP`.
