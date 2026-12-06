@@ -74,7 +74,7 @@ The initial API is a preview and is not promised to be a stable 1.0 interface. F
 
 ## Documentation
 
-The consumer-facing documentation now has a MkDocs Material site configuration in mkdocs.yml. Its source pages cover installation, usage, JSON integration, architecture, and release notes.
+The consumer-facing documentation uses a customized MkDocs Material site. The light scheme uses neutral white and graphite surfaces; the dark scheme uses a restrained slate and charcoal palette. Navigation points to the existing usage, JSON adapter, and architecture guides. The landing page introduces the library, a concise complete usage example, and clear guide entry points.
 
 Doxygen is configured through Doxyfile to generate an HTML reference from the public headers under include/Paramount/. The generated API reference is placed under the api/ path in the published site.
 
