@@ -1,14 +1,13 @@
 # ParamountCPP
 
-<p align="center">
-  <strong>A small, typed foundation for application settings in C++.</strong>
-</p>
+A lightweight, typed settings and configuration library for C++ applications.
 
-<p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License"></a>
-  <img src="https://img.shields.io/badge/C%2B%2B-20-blue.svg" alt="C++20">
-  <img src="https://img.shields.io/badge/CMake-3.22.1%2B-blue.svg" alt="CMake 3.22.1 or newer">
-</p>
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![C++20](https://img.shields.io/badge/C%2B%2B-20-blue.svg)](https://en.cppreference.com/w/cpp/20)
+[![CMake](https://img.shields.io/badge/CMake-3.22.1%2B-064F8C.svg)](https://cmake.org/)
+![Platform](https://img.shields.io/badge/Platform-Windows-lightgrey.svg)
+
+> **Status: 0.1.0 preview.** The library is implemented and its test suite has passed on Windows x64 in Debug and Release configurations. Other platforms have not yet been validated.
 
 ParamountCPP gives application settings a consistent home: typed values, validation, change notifications, runtime lookup, and explicit application. Keep your configuration logic in one place while choosing your own file format and persistence strategy.
 
