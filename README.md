@@ -41,7 +41,7 @@ target_link_libraries(
 )
 ```
 
-Make the installation prefix available through CMAKE_PREFIX_PATH or ParamountCPP_DIR.
+Make the installation prefix available through `CMAKE_PREFIX_PATH` or `ParamountCPP_DIR`.
 
 ## A Quick Example
 
@@ -62,7 +62,7 @@ int main()
 }
 ```
 
-A Setting<T> owns its value and default. A Registry provides runtime lookup and grouped operations. The Registration keeps the association active for its lifetime and unregisters automatically when it is destroyed.
+A `Setting<T>` owns its value and default. A `Registry` provides runtime lookup and grouped operations. The `Registration` keeps the association active for its lifetime and unregisters automatically when it is destroyed.
 
 ## What You Get
 
@@ -82,7 +82,7 @@ cmake --preset x64-debug -DPARAMOUNTCPP_BUILD_JSON_ADAPTER=ON -DPARAMOUNTCPP_FET
 cmake --build --preset x64-debug
 ```
 
-Then link Paramount::Json and include <Paramount/adapters/json.h>. Applications that only use the core do not need nlohmann/json.
+Then link `Paramount::Json` and include `<Paramount/adapters/json.h>`. Applications that only use the core do not need nlohmann/json.
 
 ## Documentation
 
@@ -100,4 +100,4 @@ ParamountCPP targets C++20 and uses CMake package exports for integration. Windo
 
 ## License
 
-ParamountCPP is available under the [MIT License](LICENSE). The license is also installed with the package under share/licenses/ParamountCPP.
+ParamountCPP is available under the [MIT License](LICENSE). The license is also installed with the package under `share/licenses/ParamountCPP`.
