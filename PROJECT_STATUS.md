@@ -365,4 +365,7 @@ At the start of a future ParamountCPP session:
 - Corrected the installed-consumer test to stop passing nlohmann/json's FetchContent build-tree package directory as an installed package. That build-tree config references a generated targets file that is not available in the current FetchContent layout.
 - When the dependency is fetched from source, the test now creates a minimal temporary CMake package configuration that exposes the fetched header directory through the expected imported target. When a real installed package is found, the test continues to use that package.
 - This test-harness correction does not change the installed ParamountCPP package contract: downstream users still provide a real nlohmann/json package.
-- The JSON adapter runtime test also failed locally, but its exact runtime diagnostic has not yet been captured. Do not infer or silently mask that failure; rerun the isolated test with output enabled before changing its implementation.
+- Local validation exposed a scalar encoding defect: `JsonValue{ value }` selects nlohmann/json's initializer-list constructor and produces a one-element array rather than a scalar.
+- Changed the default codec to use direct construction (`JsonValue(value)`) so scalar and container values retain their intended JSON types.
+- Corrected the copy-only custom codec test to use direct construction for its integer scalar as well.
+- The user's latest Windows x64 Debug run confirmed both the adapter test and installed consumer received arrays instead of scalar values. The correction is committed but awaits local validation.
