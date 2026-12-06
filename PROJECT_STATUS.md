@@ -17,7 +17,7 @@ Repository: https://github.com/mewnoir/ParamountCPP
 - Prioritize readability, clarity, and professional formatting over compactness. Keep functions, constructors, classes, namespaces, and control-flow blocks structurally formatted. Do not compress function bodies or multiple statements onto one line. Single-statement control-flow blocks may omit braces when clear and supported by the language. Keep short expressions and parameter lists on one line when readable, splitting them only when length or complexity warrants it. Never remove meaningful line breaks or indentation merely to reduce line count.
 - Use exact PowerShell commands for local validation.
 - Inspect the repository's actual CMake presets and targets before providing build commands. Do not assume that configure presets, build presets, or test presets exist merely because another project defines them.
-- Do not modify `master`, merge, squash, delete branches, or create a pull request without explicit user authorization.
+- Keep release integration deliberate: audit all branches and outstanding commits before merging them into `master`. The user has explicitly authorized this integration as a prerequisite for the first release.
 - Keep phase work on the active feature branch until the phase is complete.
 - Avoid repeating validations that have already passed unless a later change invalidates them.
 - Keep disk usage low. Prefer the repository's primary build directory and avoid unnecessary build or install trees.
@@ -313,7 +313,7 @@ Immediate next steps:
 3. Run the complete Windows x64 Debug and Release configure, build, and CTest validation after the final release-preparation changes.
 4. Once the final validation is complete, prepare the `v0.1.0` release from the development branch through the user's normal Git process.
 
-Do not modify `master`, merge or squash branches, create a pull request, or publish a release without explicit user authorization. Linux and macOS validation remains a documented follow-up rather than a blocker for this initial Windows-validated preview.
+The user has explicitly authorized integrating the outstanding development branch into `master` after the branch audit and local validation. Do not publish `v0.1.0` until the integrated `master` branch has been checked, and do not publish the release without the user's explicit go-ahead. Linux and macOS validation remains a documented follow-up rather than a blocker for this initial Windows-validated preview.
 ## Latest API Ergonomics Audit
 
 - Found that the by-value Setting constructors and `Set(T)` prevented copy-only value types with explicitly deleted move constructors from being supplied as temporaries, despite the documented copy-constructible/copy-assignable requirement.
@@ -359,3 +359,12 @@ At the start of a future ParamountCPP session:
 - Fixed the installed-consumer test harness for FetchContent-provided nlohmann/json without changing the downstream package dependency contract.
 - Fixed scalar encoding to use direct `JsonValue(value)` construction instead of brace initialization, which selected nlohmann/json's initializer-list constructor and produced one-element arrays.
 - The user validated the adapter and installed consumer in both Windows x64 Debug and Release as part of the full 5/5 CTest suites.
+
+
+## Pre-release Integration Audit
+
+- The remote repository currently has two branches: `master` and `setup/library-foundation`.
+- `setup/library-foundation` is 185 commits ahead of `master` and zero commits behind it; no pull requests currently exist.
+- The development branch contains the complete library implementation, tests, package configuration, documentation, optional JSON adapter, and MIT license. Integration must preserve this history rather than cherry-picking only the latest release-preparation commits.
+- The installed-package consumer test now verifies that `LICENSE` is present under `${CMAKE_INSTALL_DATADIR}/licenses/ParamountCPP` after installation.
+- The first release remains blocked on final Windows x64 Debug and Release validation of the current branch, followed by integration and verification of `master`.

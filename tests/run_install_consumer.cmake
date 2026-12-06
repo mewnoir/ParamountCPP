@@ -5,6 +5,7 @@ if(NOT DEFINED ParamountCPPBuildDir
     OR NOT DEFINED ParamountCPPCxxCompiler
     OR NOT DEFINED ParamountCPPInstallBinDir
     OR NOT DEFINED ParamountCPPInstallLibDir
+    OR NOT DEFINED ParamountCPPInstallDataDir
     OR NOT DEFINED ParamountCPPCtestCommand)
     message(FATAL_ERROR "The install-consumer test is missing required configuration.")
 endif()
@@ -37,6 +38,16 @@ if(NOT install_result EQUAL 0)
         "Installing ParamountCPP for the consumer test failed.\n"
         "${install_output}\n"
         "${install_error}"
+    )
+endif()
+
+set(license_file
+    "${install_dir}/${ParamountCPPInstallDataDir}/licenses/ParamountCPP/LICENSE"
+)
+
+if(NOT EXISTS "${license_file}")
+    message(FATAL_ERROR
+        "The installed ParamountCPP package is missing its MIT license: ${license_file}"
     )
 endif()
 
