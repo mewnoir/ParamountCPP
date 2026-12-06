@@ -1,20 +1,36 @@
 # ParamountCPP
 
-**A reusable C++ library for managing application settings.**
+**A reusable C++20 library for application settings and runtime configuration.**
 
-ParamountCPP is an independent, cross-platform C++20 library. It integrates into CMake-based applications without imposing platform-specific build settings or external dependencies.
+ParamountCPP provides strongly typed settings, runtime lookup, validation, change tracking, explicit application callbacks, and format-independent snapshots. It is designed for CMake-based applications and keeps application-specific persistence and presentation under consumer control.
+
+The core library has no third-party runtime dependency. An optional JSON adapter integrates with [nlohmann/json](https://github.com/nlohmann/json) without adding that dependency to core consumers.
+
+## Features
+
+- Strongly typed `Setting<T>` values with defaults and reset support.
+- Static and instance-owned Setting declarations backed by the same runtime state.
+- Multiple independent Registries with non-owning, movable RAII registrations.
+- Exact-type dynamic reads and writes through string identifiers.
+- Setting validators shared by typed and dynamic mutation.
+- Separate change and apply callbacks.
+- Explicit per-setting and Registry-wide application.
+- Automatic or explicit hierarchical categories with Registry-scoped metadata.
+- Format-independent Registry snapshots and preflight-checked bulk restoration.
+- Independent modified and saved-state tracking.
+- Optional, versioned JSON serialization with built-in and custom codecs.
 
 ## Requirements
 
 - CMake 3.22.1 or newer
 - A C++20-compatible compiler
-- Ninja (for the provided configure presets)
+- Ninja for the provided configure presets
 
 ## Build
 
-Configure and build the project with the preset for your platform.
+Configure and build with the preset for your platform.
 
-### Windows
+### Windows x64
 
 ```powershell
 cmake --preset x64-debug
@@ -37,29 +53,35 @@ cmake --build --preset macos-debug
 
 ## Run Tests
 
-Tests are enabled by default through CTest:
+The Windows Debug test preset runs the core tests and the installed-package consumer test:
 
 ```powershell
-ctest --test-dir out/build/x64-debug --output-on-failure
+ctest --preset x64-debug --output-on-failure
 ```
 
-The suite covers typed and dynamic access, callback behavior, Registration ownership and movement, multiple Registries, category metadata isolation, and bulk application semantics.
+For the optional JSON adapter, configure it explicitly:
 
-It also includes an installed-package integration test. That test installs the current build into a temporary prefix, configures the standalone example with `find_package(ParamountCPP CONFIG REQUIRED)`, builds it, and runs it. This validates the package consumers receive rather than only the in-tree target.
+```powershell
+cmake --preset x64-debug -DPARAMOUNTCPP_BUILD_JSON_ADAPTER=ON -DPARAMOUNTCPP_FETCH_JSON_DEPENDENCY=ON
+cmake --build --preset x64-debug
+ctest --preset x64-debug --output-on-failure
+```
+
+The test suite covers typed and dynamic access, validators, callback and Registration lifetimes, category behavior, snapshots, restoration, dirty-state tracking, bulk application, JSON codecs, and installed-package consumers.
 
 ## Install
 
-Install the library to the prefix selected by the configure preset:
+Install the build to the prefix selected by the configure preset:
 
 ```powershell
 cmake --install out/build/x64-debug
 ```
 
-The install tree contains the public headers, library artifacts, and CMake package files.
+The installation contains public headers, library artifacts, and CMake package files.
 
 ## Use from Another CMake Project
 
-After installing ParamountCPP, make its installation prefix available through `CMAKE_PREFIX_PATH` or `ParamountCPP_DIR`.
+After installation, make the installation prefix available through `CMAKE_PREFIX_PATH` or `ParamountCPP_DIR`.
 
 ```cmake
 find_package(ParamountCPP CONFIG REQUIRED)
@@ -71,12 +93,32 @@ target_link_libraries(
 )
 ```
 
-A complete consumer example demonstrating namespace-scope Settings, instance-owned Settings, dynamic access, and explicit application is available in [`examples/basic_usage`](examples/basic_usage). See [`docs/USAGE.md`](docs/USAGE.md) for the ownership contract and API behavior.
+A complete consumer example is available in [`examples/basic_usage`](examples/basic_usage). It demonstrates namespace-scope, function-local static accessor, and instance-owned Settings, dynamic access, validation, snapshots, restoration, and explicit application.
+
+See the [Usage Guide](docs/USAGE.md) for the API contract and ownership requirements.
+
+## Optional JSON Adapter
+
+The adapter is disabled by default. Enable it with `PARAMOUNTCPP_BUILD_JSON_ADAPTER=ON` and link the exported `Paramount::Json` target:
+
+```cmake
+find_package(ParamountCPP CONFIG REQUIRED COMPONENTS Json)
+
+target_link_libraries(
+    MyApplication
+    PRIVATE
+        Paramount::Json
+)
+```
+
+Consumers requesting the `Json` component must provide a compatible nlohmann/json CMake package. See the [JSON Adapter Guide](docs/JSON_ADAPTER.md) for dependency setup, codecs, document format, and restoration behavior.
 
 ## Project Status
 
-The initial Setting, Registry, Registration, callback, dynamic access, explicit application, and category APIs are implemented. The API remains under active validation and is not yet considered stable.
+The current development target is **0.1.0**. The initial core API and optional JSON adapter are implemented, and Windows x64 Debug and Release test suites have passed locally. The API is still under review and should be treated as an initial preview rather than a stable 1.0 interface.
+
+Linux and macOS validation remains pending. The current GitHub Actions run could not start because of an account-level Actions billing restriction; it did not report a source compilation or test failure.
 
 ## License
 
-License information will be added before the first public release.
+A license has not yet been selected. Do not assume that this repository grants permissions to use, modify, or redistribute the code until a license is added.
