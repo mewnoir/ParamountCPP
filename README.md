@@ -7,9 +7,9 @@ A lightweight, typed settings and configuration library for C++ applications.
 [![CMake](https://img.shields.io/badge/CMake-3.22.1%2B-064F8C.svg)](https://cmake.org/)
 ![Platform](https://img.shields.io/badge/Tested-Windows%20x64-lightgrey.svg)
 
-> **Status: 0.1.0 preview.** The library is implemented and its test suite has passed on Windows x64 in Debug and Release configurations. Other platforms have not yet been validated.
+> **Status: 0.1.0 preview.** The library and its test suite have been validated on Windows x64 in Debug and Release configurations. Linux and macOS have not yet been validated.
 
-ParamountCPP gives application settings a consistent home: typed values, validation, change notifications, runtime lookup, and explicit application. Keep your configuration logic in one place while choosing your own file format and persistence strategy.
+ParamountCPP gives application settings a consistent home: typed values, validation, change notifications, runtime lookup, and explicit application. Keep configuration logic in one place while choosing your own file format and persistence strategy.
 
 The core has no third-party dependencies. An optional JSON adapter is available when you want to use [nlohmann/json](https://github.com/nlohmann/json).
 
@@ -44,7 +44,7 @@ Make the installation prefix available through `CMAKE_PREFIX_PATH` or `Paramount
 
 ## Use Settings in Your Application
 
-The example below declares two settings, registers them, connects change and apply callbacks, updates their values, and applies the configuration:
+This example declares two settings, registers them, connects change and apply callbacks, updates their values, and applies the configuration:
 
 ```cpp
 #include <Paramount/paramount.h>
@@ -75,7 +75,7 @@ int main()
         [](const int& previous, const int& current)
         {
             std::cout << "Window width changed from "
-                      << previous << " to " << current << '\n';
+                      << previous << " to " << current << '\\n';
         }
     );
 
@@ -109,18 +109,18 @@ int main()
 }
 ```
 
-`AddOnChanged` runs immediately after a setting's stored value changes. `AddOnApply` runs only when the application explicitly calls `Apply()` or `Registry::ApplyAll()`. This lets an application distinguish between editing a configuration value and applying it to the actual system.
+`AddOnChanged` runs after a stored value changes. `AddOnApply` runs only when the application calls `Apply()` or `Registry::ApplyAll()`. This keeps editing a setting separate from applying it to the running application.
 
-A `Setting<T>` owns its value, default, and callbacks. A `Registry` provides runtime lookup and bulk operations. Each `Register()` call returns a move-only RAII object; keep it alive while the setting should remain registered. The setting itself must outlive its registration.
+A `Setting<T>` owns its value, default, and callbacks. A `Registry` provides runtime lookup and bulk operations. Each `Register()` call returns a move-only RAII object; keep it alive while the setting should remain registered. The Setting itself must outlive its registration and any operation currently using it.
 
-## What You Get
+## Features
 
-- **Typed settings** with defaults, reset, validation, and change notifications.
-- **Runtime access** through identifiers, with exact type checking.
-- **Explicit application** through per-setting or Registry-wide callbacks.
-- **Independent registries** for separate application contexts or profiles.
-- **Snapshots and state tracking** for consumer-managed persistence.
-- **Optional JSON support** without adding a serialization dependency to the core.
+- Typed settings with defaults, reset, and optional validation.
+- Runtime lookup by identifier with exact type checking.
+- Separate change and apply callbacks.
+- Independent registries and hierarchical categories.
+- Snapshots, restoration, and saved-state tracking.
+- Optional JSON support without adding a serialization dependency to the core.
 
 ## Optional JSON Adapter
 
@@ -138,10 +138,10 @@ Then link `Paramount::Json` and include `<Paramount/adapters/json.h>`. Applicati
 - [Getting Started](docs/getting-started.md)
 - [Usage Guide](docs/USAGE.md)
 - [JSON Adapter](docs/JSON_ADAPTER.md)
-- [Architecture](docs/ARCHITECTURE.md)
+- [C++ API Reference](https://mewnoir.github.io/ParamountCPP/api/)
 - [Changelog](CHANGELOG.md)
 
-The documentation website and generated [C++ API reference](https://mewnoir.github.io/ParamountCPP/api/) are being prepared.
+The documentation site is built with MkDocs Material and includes the generated Doxygen API reference.
 
 ## Compatibility
 

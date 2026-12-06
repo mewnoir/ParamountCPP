@@ -43,7 +43,6 @@ nav:
       - JSON Adapter: JSON_ADAPTER.md
   - Reference:
       - C++ API: api-reference.md
-      - Architecture: ARCHITECTURE.md
   - Changelog: changelog.md
 
 markdown_extensions:

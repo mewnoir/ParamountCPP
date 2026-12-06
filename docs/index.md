@@ -11,7 +11,7 @@ ParamountCPP is a lightweight C++20 library for declaring typed application sett
 
 ---
 
-## A focused foundation for application configuration
+## The essentials
 
 <div class="grid cards" markdown>
 
@@ -21,23 +21,23 @@ ParamountCPP is a lightweight C++20 library for declaring typed application sett
 
 - **Runtime access**
 
-  Register settings and find or update them by stable identifiers through a Registry.
+  Register settings and find or update them by identifier through a Registry.
 
-- **Explicit behavior**
+- **Explicit application**
 
-  Separate value-change notifications from applying values to the running application.
+  Keep changing a value separate from applying it to the running application.
 
 - **Persistence freedom**
 
-  Capture and restore format-independent snapshots. Choose your own storage format.
+  Capture and restore snapshots using the storage format your application already uses.
 
-- **Optional JSON support**
+- **Optional JSON**
 
-  Add the nlohmann/json adapter only when your application needs it.
+  Add the nlohmann/json adapter only when you need it.
 
 - **No required third-party dependencies**
 
-  Keep the core small and independent of UI frameworks, filesystems, and serialization libraries.
+  The core stays independent of UI frameworks, filesystems, and serialization libraries.
 
 </div>
 
@@ -72,21 +72,21 @@ int main()
 }
 ```
 
-A Setting owns its value and callbacks. A Registry provides non-owning runtime access, while the RAII Registration controls how long that Setting remains registered.
+A Setting owns its value and callbacks. A Registry provides non-owning runtime access; the RAII Registration controls how long the Setting remains registered.
 
-## Where to go next
+## Choose a guide
 
 <div class="grid cards" markdown>
 
 - **Getting Started**
 
-  Install ParamountCPP and link it to a CMake application.
+  Build, install, and link ParamountCPP to a CMake application.
 
   [Read the guide](getting-started.md)
 
 - **Usage Guide**
 
-  Learn about registration, callbacks, validation, snapshots, and saved-state tracking.
+  Work with validation, callbacks, snapshots, and saved-state tracking.
 
   [Explore usage](USAGE.md)
 
@@ -98,14 +98,12 @@ A Setting owns its value and callbacks. A Registry provides non-owning runtime a
 
 - **C++ API Reference**
 
-  Browse the generated reference for the public headers.
+  Browse the generated reference for public classes and functions.
 
-  [Open API reference](api-reference.md)
+  [Open the reference](api-reference.md)
 
 </div>
 
 ## Project status
 
-ParamountCPP **0.1.0 preview** is validated on Windows x64 with MSVC in Debug and Release configurations. Linux and macOS have not yet been validated.
-
-The initial API is a preview and is not yet promised to be stable for a 1.0 release.
+ParamountCPP **0.1.0 preview** has been validated on Windows x64 with MSVC in Debug and Release configurations. Linux and macOS have not yet been validated.
