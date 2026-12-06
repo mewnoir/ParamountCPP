@@ -337,3 +337,16 @@ At the start of a future ParamountCPP session:
 6. Do not repeat completed work or validations unless new changes make them necessary.
 7. Keep the project architecture and API decisions consistent with the principles documented here.
 8. Update this file whenever meaningful progress, validation status, or the plan changes.
+
+
+## Optional JSON Adapter
+
+- Added the optional header-only nlohmann/json adapter in `include/Paramount/adapters/json.h`.
+- Kept the core library independent of nlohmann/json. The adapter is disabled by default and exports the separate `Paramount::Json` CMake target when enabled.
+- Added a type-indexed codec registry with built-in scalar codecs, default nlohmann conversions for consumer-selected types, and custom encoder/decoder registration.
+- Added versioned JSON documents keyed by Setting identifier.
+- Added partial restoration: omitted Settings remain unchanged, unknown identifiers are rejected by default, and callers may opt to ignore them.
+- Decode all provided values before mutating the Registry. Restoration uses `Registry::RestoreSnapshot()`, preserving Setting validators, change callbacks, exact value types, and the existing non-transactional callback exception contract.
+- Added adapter tests for built-in and custom codecs, round trips, partial restoration, unknown identifiers, unsupported document versions, missing codecs, validation, and change callbacks.
+- Added a dedicated CI job that fetches nlohmann/json and builds/tests the optional adapter.
+- Local compilation and runtime validation of this adapter are pending user verification.

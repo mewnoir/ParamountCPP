@@ -518,3 +518,21 @@ The initial public API and its first consumer example are implemented. The follo
 4. Review API/ABI compatibility and release guarantees after the public surface has stabilized.
 
 The Setting, Registry, Registration, category, callback, and application APIs are implemented. Future API expansion should be driven by concrete consumer scenarios, explicit design decisions, and focused regression tests.
+
+
+## Optional JSON Adapter
+
+The core remains independent of serialization libraries. Format integrations live in separate optional modules and depend on the core through its public Registry snapshot and restoration APIs.
+
+The first integration is the optional nlohmann/json adapter:
+
+- The adapter is exposed through `Paramount::Json` and `<Paramount/adapters/json.h>`.
+- It is disabled by default and is enabled through `PARAMOUNTCPP_BUILD_JSON_ADAPTER`.
+- The core target does not acquire a nlohmann/json dependency.
+- The adapter serializes Setting identifiers and values only. Callbacks, validators, category metadata, defaults, dirty baselines, and application state are not serialized.
+- A type-indexed codec registry provides built-in scalar conversions and explicit custom conversions.
+- Deserialization accepts partial documents. Missing identifiers retain their current values; unknown identifiers are rejected by default and can optionally be ignored.
+- All JSON values are decoded before Registry mutation begins. Restoration then uses `Registry::RestoreSnapshot()`, preserving normal validation and callback behavior and its documented non-transactional mutation semantics.
+- Applying values and marking them saved remain explicit consumer operations. The adapter does not perform file I/O.
+
+Additional format adapters may follow the same separation without adding their dependencies to the core.

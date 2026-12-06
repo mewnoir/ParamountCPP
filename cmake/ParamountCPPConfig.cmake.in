@@ -2,4 +2,14 @@
 
 include("${CMAKE_CURRENT_LIST_DIR}/ParamountCPPTargets.cmake")
 
+if("Json" IN_LIST ParamountCPP_FIND_COMPONENTS)
+    if(@PARAMOUNTCPP_BUILD_JSON_ADAPTER@)
+        include(CMakeFindDependencyMacro)
+        find_dependency(nlohmann_json 3.11 CONFIG)
+        set(ParamountCPP_Json_FOUND TRUE)
+    else()
+        set(ParamountCPP_Json_FOUND FALSE)
+    endif()
+endif()
+
 check_required_components(ParamountCPP)

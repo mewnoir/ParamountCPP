@@ -50,4 +50,25 @@ jobs:
         run: cmake --build --preset ${{ matrix.preset }}
 
       - name: Run tests
-        run: ctest --test-dir out/build/${{ matrix.preset }} --output-on-failure
+        run: ctest --preset ${{ matrix.preset }}
+
+  json-adapter:
+    name: Linux JSON Adapter
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Configure
+        run: >
+          cmake -S . -B out/build/json-adapter -G Ninja
+          -DCMAKE_BUILD_TYPE=Debug
+          -DPARAMOUNTCPP_BUILD_JSON_ADAPTER=ON
+          -DPARAMOUNTCPP_FETCH_JSON_DEPENDENCY=ON
+
+      - name: Build
+        run: cmake --build out/build/json-adapter
+
+      - name: Run tests
+        run: ctest --test-dir out/build/json-adapter --output-on-failure

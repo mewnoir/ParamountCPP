@@ -11,6 +11,18 @@ include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
 include(CTest)
 
+option(
+    PARAMOUNTCPP_BUILD_JSON_ADAPTER
+    "Build and install the optional nlohmann/json adapter."
+    OFF
+)
+
+option(
+    PARAMOUNTCPP_FETCH_JSON_DEPENDENCY
+    "Fetch nlohmann/json when the JSON adapter is enabled and the package is unavailable."
+    OFF
+)
+
 add_library(ParamountCPP
     src/paramount.cpp
 )
@@ -35,6 +47,54 @@ set_target_properties(
     PROPERTIES
         CXX_EXTENSIONS OFF
 )
+
+if(PARAMOUNTCPP_BUILD_JSON_ADAPTER)
+    if(PARAMOUNTCPP_FETCH_JSON_DEPENDENCY)
+        find_package(nlohmann_json 3.11 CONFIG QUIET)
+
+        if(NOT nlohmann_json_FOUND)
+            include(FetchContent)
+
+            FetchContent_Declare(
+                nlohmann_json
+                GIT_REPOSITORY https://github.com/nlohmann/json.git
+                GIT_TAG v3.12.0
+                GIT_SHALLOW TRUE
+            )
+
+            FetchContent_MakeAvailable(nlohmann_json)
+        endif()
+    else()
+        find_package(nlohmann_json 3.11 CONFIG REQUIRED)
+    endif()
+
+    add_library(ParamountCPPJson INTERFACE)
+    add_library(Paramount::Json ALIAS ParamountCPPJson)
+
+    set_target_properties(
+        ParamountCPPJson
+        PROPERTIES
+            EXPORT_NAME Json
+    )
+
+    target_compile_features(
+        ParamountCPPJson
+        INTERFACE
+            cxx_std_20
+    )
+
+    target_link_libraries(
+        ParamountCPPJson
+        INTERFACE
+            Paramount::ParamountCPP
+            nlohmann_json::nlohmann_json
+    )
+
+    install(
+        TARGETS ParamountCPPJson
+        EXPORT ParamountCPPTargets
+    )
+endif()
 
 if(BUILD_TESTING)
     add_executable(ParamountCPPTests
@@ -69,6 +129,23 @@ if(BUILD_TESTING)
         NAME ParamountCPPRegistryBulkTests
         COMMAND ParamountCPPRegistryBulkTests
     )
+
+    if(PARAMOUNTCPP_BUILD_JSON_ADAPTER)
+        add_executable(ParamountCPPJsonTests
+            tests/json_adapter_tests.cpp
+        )
+
+        target_link_libraries(
+            ParamountCPPJsonTests
+            PRIVATE
+                Paramount::Json
+        )
+
+        add_test(
+            NAME ParamountCPPJsonTests
+            COMMAND ParamountCPPJsonTests
+        )
+    endif()
 
     add_test(
         NAME ParamountCPPInstallConsumer

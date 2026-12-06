@@ -296,3 +296,8 @@ cmake -S examples/basic_usage -B out/example-build -DCMAKE_PREFIX_PATH="$PWD/out
 cmake --build out/example-build
 ctest --test-dir out/example-build --output-on-failure
 ```
+
+
+## Optional JSON Integration
+
+ParamountCPP provides an optional nlohmann/json adapter without adding a serialization dependency to the core. See [JSON Adapter](JSON_ADAPTER.md) for build configuration, codec registration, serialization, partial restoration, and package integration.
