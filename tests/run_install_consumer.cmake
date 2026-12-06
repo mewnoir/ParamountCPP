@@ -62,7 +62,7 @@ elseif(DEFINED nlohmann_json_SOURCE_DIR
         "if(NOT TARGET nlohmann_json::nlohmann_json)\n"
         "    add_library(nlohmann_json::nlohmann_json INTERFACE IMPORTED)\n"
         "    set_target_properties(nlohmann_json::nlohmann_json PROPERTIES\n"
-        "        INTERFACE_INCLUDE_DIRECTORIES \"\${nlohmann_json_SOURCE_DIR}/include\")\n"
+        "        INTERFACE_INCLUDE_DIRECTORIES \"${nlohmann_json_SOURCE_DIR}/include\")\n"
         "endif()\n"
     )
 

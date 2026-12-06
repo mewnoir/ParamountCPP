@@ -1,6 +1,8 @@
 #include <Paramount/adapters/json.h>
 
+#include <iostream>
 #include <optional>
+#include <source_location>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -21,10 +23,19 @@ namespace
         int Blue = 0;
     };
 
-    void Require(bool condition)
+    void Require(
+        bool condition,
+        const std::source_location& location = std::source_location::current()
+    )
     {
         if (!condition)
-            throw std::runtime_error{ "A ParamountCPP JSON adapter test assertion failed." };
+        {
+            throw std::runtime_error{
+                std::string{ "JSON adapter assertion failed at line " }
+                + std::to_string(location.line())
+                + "."
+            };
+        }
     }
 
     void TestRoundTripAndCustomCodec()
@@ -335,14 +346,22 @@ namespace
 
 int main()
 {
-    TestRoundTripAndCustomCodec();
-    TestPartialRestorePreservesMissingSettings();
-    TestUnknownSettingsCanBeRejectedOrIgnored();
-    TestInvalidDocumentsAndVersions();
-    TestCustomContainerCodec();
-    TestDecodeFailuresDoNotMutateRegistry();
-    TestCopyOnlyCodec();
-    TestValidationAndChangeCallbacks();
+    try
+    {
+        TestRoundTripAndCustomCodec();
+        TestPartialRestorePreservesMissingSettings();
+        TestUnknownSettingsCanBeRejectedOrIgnored();
+        TestInvalidDocumentsAndVersions();
+        TestCustomContainerCodec();
+        TestDecodeFailuresDoNotMutateRegistry();
+        TestCopyOnlyCodec();
+        TestValidationAndChangeCallbacks();
+    }
+    catch (const std::exception& exception)
+    {
+        std::cerr << exception.what() << '\n';
+        return 1;
+    }
 
     return 0;
 }
