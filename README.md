@@ -75,7 +75,7 @@ int main()
         [](const int& previous, const int& current)
         {
             std::cout << "Window width changed from "
-                      << previous << " to " << current << '\\n';
+                      << previous << " to " << current << '\n';
         }
     );
 
