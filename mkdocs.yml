@@ -1,0 +1,63 @@
+site_name: ParamountCPP
+site_description: Typed application settings and runtime configuration for C++20.
+site_url: https://mewnoir.github.io/ParamountCPP/
+repo_url: https://github.com/mewnoir/ParamountCPP
+repo_name: mewnoir/ParamountCPP
+
+theme:
+  name: material
+  language: en
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.tracking
+    - content.code.copy
+    - content.code.annotate
+    - search.suggest
+    - search.highlight
+  palette:
+    - scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  font:
+    text: Inter
+    code: Roboto Mono
+
+extra_css:
+  - stylesheets/extra.css
+
+nav:
+  - Home: index.md
+  - Getting Started: getting-started.md
+  - Guides:
+      - Usage: USAGE.md
+      - JSON Adapter: JSON_ADAPTER.md
+  - Reference:
+      - C++ API: api-reference.md
+  - Changelog: changelog.md
+
+exclude_docs: |
+  ARCHITECTURE.md
+
+markdown_extensions:
+  - admonition
+  - md_in_html
+  - attr_list
+  - def_list
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+  - toc:
+      permalink: true
+
+strict: true

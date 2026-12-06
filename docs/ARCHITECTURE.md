@@ -13,7 +13,7 @@ The architecture must support two complementary access models:
 
 Both access models should operate on the same underlying setting state. They must not create separate copies of a setting's value.
 
-This document records the architectural boundaries, the initial public API contract, and remaining areas for future expansion. The first API is implemented but is not yet declared stable.
+This document records the architectural boundaries and the implemented public API contract for the 0.1.0 preview. The API is available for evaluation, but this preview does not establish long-term API or ABI stability.
 
 ## 2. Design Goals
 
@@ -368,24 +368,30 @@ The implementation is not internally synchronized. Callers must externally synch
 
 ## 8. Bulk Operations and Change Tracking
 
-Bulk operations may be useful for loading, resetting, applying, or saving multiple settings.
+The initial API defines explicit bulk application, snapshot capture, snapshot restoration, and Registry dirty-state enumeration.
 
-Their semantics must be designed explicitly. The initial ApplyAll operation already has a defined contract: it snapshots identifier and registration-identity pairs, dispatches in ordinal identifier order, skips removed or replaced registrations, excludes newly registered entries from the active pass, and stops when a callback throws. Earlier applications are not rolled back.
+### 8.1 Bulk application
 
-Other bulk operations, particularly future bulk restore and reset operations, still require decisions:
+`Registry::ApplyAll()` snapshots identifier and registration-identity pairs, then dispatches in ordinal identifier order. It skips registrations removed or replaced during the active pass and excludes newly registered entries. If a callback throws, the operation stops and propagates the exception; earlier applications are not rolled back.
 
-- Is the operation atomic, best-effort, or partially successful?
-- Are change notifications emitted per Setting or as one batch?
-- Can validation reject individual entries?
-- Can a consumer inspect all failures?
-- Does a bulk restore apply values immediately, or only update stored values?
+### 8.2 Snapshot restoration
 
-Change tracking may also be useful for determining which settings differ from their defaults or last saved state. These are distinct comparisons and should not be conflated:
+`Registry::RestoreSnapshot()` preflights identifiers, exact value types, and duplicate entries before mutation. It then restores entries in deterministic snapshot order and rechecks each registration identity before changing its Setting. If a registration changes during restoration, the operation reports the failure and the number of entries already restored.
 
-- Current value versus default value.
-- Current value versus last persisted value.
+The mutation phase is intentionally non-transactional. Validator or callback exceptions propagate, and earlier changes remain in place. Restoration updates stored values only; it does not invoke apply callbacks or advance saved-value baselines.
 
-The library should not add dirty-state tracking until its meaning and ownership are clear.
+### 8.3 Change and saved-state tracking
+
+The library exposes two distinct comparisons:
+
+- `IsModified()` compares the current value with its default.
+- `IsDirty()` compares the current value with its explicitly saved baseline.
+
+The baseline starts with the default value and advances only through `MarkSaved()`. Registry consumers can enumerate these states with `GetDirtyStates()` and advance one registered Setting with `MarkSaved(identifier)`.
+
+No Registry-wide mark-saved operation is provided. Advancing multiple arbitrary user-defined values could throw partway through and leave an ambiguous partial result. Consumers mark each Setting saved after its corresponding persistence operation succeeds.
+
+These operations deliberately leave file I/O, storage formats, application effects, and cross-setting transactions under consumer control.
 
 ## 8.1 Setting Validation
 
@@ -495,29 +501,26 @@ The following decisions have been reviewed and selected. They define the initial
 30. **Saved-state tracking:** each Setting maintains a saved-value baseline initialized from its default value. Equality-comparable values expose separate default-relative modification and saved-baseline-relative dirty queries. Consumers explicitly advance the baseline with `MarkSaved()` after successful persistence. Snapshot capture and restoration do not change this baseline.
 31. **Registry dirty-state enumeration:** `GetDirtyStates()` reports each registered Setting's dirty state, using an absent optional value when equality comparison is unavailable. `MarkSaved(identifier)` advances one baseline. No bulk mark-saved operation is provided until its exception-safety and partial-commit behavior can be specified safely.
 
-## 14. Open Design Decisions
+## 14. Future Design Areas
 
-The first implementation establishes a deliberately small public API. The following areas remain candidates for future design and expansion:
+The initial API is implemented. Potential future work should be driven by concrete consumer requirements rather than added preemptively:
 
-1. Consumer-owned persistence adapters and explicit serialization examples.
-2. Cross-setting validation and transactional multi-setting constraints.
-3. A transactional or batch restoration API, only if consumer use cases justify its validation, callback, rollback, and exception guarantees.
-4. A higher-level bulk restore API with structured partial-failure reporting, if consumer use cases justify it.
-5. Additional category query and mutation conveniences.
-6. Optional thread-safe wrappers or synchronization policies.
-7. Static declaration conveniences that avoid cross-translation-unit initialization hazards.
-8. API/ABI stability and release compatibility guarantees.
+1. Cross-setting validation and transactional multi-setting constraints.
+2. Optional thread-safe wrappers or synchronization policies.
+3. Additional category query and mutation conveniences.
+4. Static declaration conveniences that reduce cross-translation-unit initialization hazards.
+5. Additional serialization adapters when a concrete consumer need justifies their dependencies and maintenance cost.
+6. API/ABI stability and release compatibility guarantees after the public surface has matured.
 
-## 15. Recommended Design Review Sequence
+These are possible extensions, not missing parts of the current implementation. The core remains intentionally independent of file I/O, UI frameworks, and application-specific persistence.
 
-The initial public API and its first consumer example are implemented. The following review sequence focuses on unresolved concerns and should not be interpreted as approval to add every candidate feature:
+## 15. Implementation and Compatibility Status
 
-1. Validate the snapshot and individual restoration API through consumer examples and local builds while keeping serialization formats and storage backends outside the core library.
-2. Validate Registry dirty-state enumeration and per-identifier saved-baseline updates through consumer persistence examples.
-3. Evaluate whether consumers need a higher-level bulk restore API beyond explicit iteration over snapshot entries.
-4. Review API/ABI compatibility and release guarantees after the public surface has stabilized.
+The Setting, Registry, Registration, category, callback, snapshot, restoration, saved-state, and optional JSON adapter APIs described in this document are implemented.
 
-The Setting, Registry, Registration, category, callback, and application APIs are implemented. Future API expansion should be driven by concrete consumer scenarios, explicit design decisions, and focused regression tests.
+The 0.1.0 preview has been built and tested on Windows x64 with MSVC in Debug and Release configurations. Linux and macOS presets are provided, but those platforms have not yet been validated.
+
+The preview is suitable for consumer evaluation. It does not promise long-term API or ABI stability. Future changes should be guided by real usage, explicit design decisions, and focused regression tests.
 
 
 ## Optional JSON Adapter
