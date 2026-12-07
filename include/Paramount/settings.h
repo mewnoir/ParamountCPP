@@ -4,10 +4,12 @@
 #include <any>
 #include <concepts>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <typeinfo>
 #include <type_traits>
 #include <utility>
 #include <vector>
@@ -171,7 +173,7 @@ namespace Paramount
             : SettingBase(parent, name),
               m_DefaultValue(std::move(defaultValue)),
               m_Value(m_DefaultValue),
-              m_SavedValue(m_DefaultValue)
+              m_SavedValue(std::make_unique<T>(m_DefaultValue))
         {
         }
 
@@ -217,7 +219,9 @@ namespace Paramount
             T previous = m_Value;
             m_Value = std::move(value);
 
-            for (const ChangeCallback& callback : m_ChangedCallbacks)
+            const auto callbacks = m_ChangedCallbacks;
+
+            for (const ChangeCallback& callback : callbacks)
                 callback(previous, m_Value);
 
             return true;
@@ -248,12 +252,15 @@ namespace Paramount
 
         void MarkSaved()
         {
-            m_SavedValue = m_Value;
+            auto savedValue = std::make_unique<T>(m_Value);
+            m_SavedValue.swap(savedValue);
         }
 
         void Apply() const
         {
-            for (const ApplyCallback& callback : m_ApplyCallbacks)
+            const auto callbacks = m_ApplyCallbacks;
+
+            for (const ApplyCallback& callback : callbacks)
                 callback(m_Value);
         }
 
@@ -299,6 +306,21 @@ namespace Paramount
             return std::move(*this);
         }
 
+        void ClearValidator() noexcept
+        {
+            m_Validator = {};
+        }
+
+        void ClearOnChanged() noexcept
+        {
+            m_ChangedCallbacks.clear();
+        }
+
+        void ClearOnApply() noexcept
+        {
+            m_ApplyCallbacks.clear();
+        }
+
         std::any GetValue() const override
         {
             return m_Value;
@@ -318,7 +340,7 @@ namespace Paramount
     private:
         T m_DefaultValue;
         T m_Value;
-        T m_SavedValue;
+        std::unique_ptr<T> m_SavedValue;
         Validator m_Validator;
         std::vector<ChangeCallback> m_ChangedCallbacks;
         std::vector<ApplyCallback> m_ApplyCallbacks;
