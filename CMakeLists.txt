@@ -12,6 +12,12 @@ include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
 include(CTest)
 
+option(
+    PARAMOUNTCPP_BUILD_JSON_ADAPTER
+    "Build and install the optional nlohmann/json adapter."
+    OFF
+)
+
 add_library(ParamountCPP
     src/paramount.cpp
 )
@@ -36,6 +42,38 @@ set_target_properties(
     PROPERTIES
         CXX_EXTENSIONS OFF
 )
+
+if(PARAMOUNTCPP_BUILD_JSON_ADAPTER)
+    find_package(nlohmann_json 3.11 CONFIG REQUIRED)
+
+    add_library(ParamountCPPJson INTERFACE)
+    add_library(Paramount::Json ALIAS ParamountCPPJson)
+
+    set_target_properties(
+        ParamountCPPJson
+        PROPERTIES
+            EXPORT_NAME Json
+    )
+
+    target_link_libraries(
+        ParamountCPPJson
+        INTERFACE
+            Paramount::ParamountCPP
+            nlohmann_json::nlohmann_json
+    )
+
+    install(
+        TARGETS ParamountCPPJson
+        EXPORT ParamountCPPJsonTargets
+    )
+
+    install(
+        EXPORT ParamountCPPJsonTargets
+        FILE ParamountCPPJsonTargets.cmake
+        NAMESPACE Paramount::
+        DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/ParamountCPP"
+    )
+endif()
 
 if(BUILD_TESTING)
     add_executable(ParamountCPPTests
