@@ -424,8 +424,4 @@ namespace Paramount
     ::Paramount::Setting<Type> Name = ::Paramount::Setting<Type>{this, #Name, DefaultValue}
 
 #define PARAMOUNT_CATEGORY(Name, ...) \
-    struct Name : ::Paramount::Category \
-    { \
-        using ::Paramount::Category::Category; \
-        __VA_ARGS__ \
-    } Name{this, #Name}
+    struct Name : ::Paramount::Category __VA_ARGS__ Name{{this, #Name}}
