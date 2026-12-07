@@ -95,10 +95,11 @@ namespace Paramount
         std::vector<Node*> m_Children;
     };
 
-    inline Node::Node(Category* parent, std::string_view name)
+    inline Node::Node(Category* parent, std::string_view name, NodeKind kind)
         : m_Parent(parent),
           m_Name(name),
-        m_SerializationName(name)
+          m_SerializationName(name),
+          m_Kind(kind)
     {
         if (m_Parent)
             m_Parent->Add(this);
