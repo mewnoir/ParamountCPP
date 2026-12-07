@@ -252,7 +252,9 @@ namespace Paramount
 
         Setting& operator=(T value)
         {
-            Set(std::move(value));
+            if (!Set(std::move(value)))
+                throw std::invalid_argument{ "The setting rejected the assigned value." };
+
             return *this;
         }
 
@@ -379,14 +381,22 @@ namespace Paramount
         template <typename F>
         Setting& Validate(F&& validator) &
         {
-            m_Validator = std::forward<F>(validator);
+            Validator candidate{ std::forward<F>(validator) };
+
+            if (!candidate)
+                throw std::invalid_argument{ "A setting validator cannot be empty." };
+
+            if (!candidate(m_DefaultValue) || !candidate(m_Value))
+                throw std::invalid_argument{ "The validator rejects the setting's default or current value." };
+
+            m_Validator = std::move(candidate);
             return *this;
         }
 
         template <typename F>
         Setting&& Validate(F&& validator) &&
         {
-            m_Validator = std::forward<F>(validator);
+            static_cast<Setting&>(*this).Validate(std::forward<F>(validator));
             return std::move(*this);
         }
 
