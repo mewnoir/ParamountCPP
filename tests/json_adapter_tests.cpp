@@ -132,7 +132,9 @@ int main()
     const DeserializeResult result = Deserialize(settings, document, codecs);
 
     assert(result.Succeeded());
-    assert(result.RestoredCount == 3);
+    assert(result.RestoredCount == 5);
+    assert(settings.AValue.Get() == 1);
+    assert(settings.ZValue.Get() == 1);
     assert(settings.WindowWidth.Get() == 1920);
     assert(settings.Graphics.Quality.Get() == GraphicsQuality::Medium);
     assert(settings.Graphics.Accent.Get().Red == 10);
