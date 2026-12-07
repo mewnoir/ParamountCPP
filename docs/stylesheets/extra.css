@@ -55,3 +55,40 @@
 .md-typeset .hero h1 { max-width: 760px; margin-bottom: 0.55rem; font-size: clamp(2rem, 5vw, 3.15rem); }
 .md-typeset .hero p { max-width: 680px; color: var(--md-default-fg-color--light); font-size: 1rem; }
 .md-typeset .hero .md-button { margin: 0.35rem 0.45rem 0.35rem 0; }
+
+
+/* Keep the API reference directly accessible from the global header. */
+.md-header__api-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  margin: 0 0.65rem;
+  padding: 0.38rem 0.72rem;
+  border: 1px solid rgba(255, 255, 255, 0.58);
+  border-radius: 0.28rem;
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 650;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+.md-header__api-link:hover,
+.md-header__api-link:focus-visible {
+  border-color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+.md-header__api-link:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+@media screen and (max-width: 600px) {
+  .md-header__api-link {
+    margin: 0 0.25rem;
+    padding: 0.34rem 0.48rem;
+    font-size: 0.61rem;
+  }
+}
