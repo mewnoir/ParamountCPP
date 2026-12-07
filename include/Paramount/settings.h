@@ -73,7 +73,7 @@ namespace Paramount
     class Category : public Node
     {
     public:
-        explicit Category(Category* parent = nullptr, std::string_view name = {});
+        Category(Category* parent = nullptr, std::string_view name = {});
 
         Category(const Category&) = delete;
         Category& operator=(const Category&) = delete;
