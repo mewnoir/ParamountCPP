@@ -303,6 +303,36 @@ namespace Paramount
             return std::move(*this);
         }
 
+        template <typename Object, typename Method>
+        Setting& OnChanged(Object* object, Method method) &
+            requires std::is_invocable_v<Method, Object*, const T&, const T&>
+        {
+            if (!object)
+                throw std::invalid_argument{ "A callback target cannot be null." };
+
+            return OnChanged(
+                [object, method](const T& previous, const T& current)
+                {
+                    std::invoke(method, object, previous, current);
+                }
+            );
+        }
+
+        template <typename Object, typename Method>
+        Setting&& OnChanged(Object* object, Method method) &&
+            requires std::is_invocable_v<Method, Object*, const T&, const T&>
+        {
+            if (!object)
+                throw std::invalid_argument{ "A callback target cannot be null." };
+
+            return std::move(*this).OnChanged(
+                [object, method](const T& previous, const T& current)
+                {
+                    std::invoke(method, object, previous, current);
+                }
+            );
+        }
+
         template <typename F>
         Setting& OnApply(F&& callback) &
         {
@@ -317,6 +347,36 @@ namespace Paramount
             return std::move(*this);
         }
 
+        template <typename Object, typename Method>
+        Setting& OnApply(Object* object, Method method) &
+            requires std::is_invocable_v<Method, Object*, const T&>
+        {
+            if (!object)
+                throw std::invalid_argument{ "A callback target cannot be null." };
+
+            return OnApply(
+                [object, method](const T& value)
+                {
+                    std::invoke(method, object, value);
+                }
+            );
+        }
+
+        template <typename Object, typename Method>
+        Setting&& OnApply(Object* object, Method method) &&
+            requires std::is_invocable_v<Method, Object*, const T&>
+        {
+            if (!object)
+                throw std::invalid_argument{ "A callback target cannot be null." };
+
+            return std::move(*this).OnApply(
+                [object, method](const T& value)
+                {
+                    std::invoke(method, object, value);
+                }
+            );
+        }
+
         template <typename F>
         Setting& Validate(F&& validator) &
         {
@@ -329,6 +389,36 @@ namespace Paramount
         {
             m_Validator = std::forward<F>(validator);
             return std::move(*this);
+        }
+
+        template <typename Object, typename Method>
+        Setting& Validate(Object* object, Method method) &
+            requires std::is_invocable_r_v<bool, Method, Object*, const T&>
+        {
+            if (!object)
+                throw std::invalid_argument{ "A validator target cannot be null." };
+
+            return Validate(
+                [object, method](const T& value)
+                {
+                    return std::invoke(method, object, value);
+                }
+            );
+        }
+
+        template <typename Object, typename Method>
+        Setting&& Validate(Object* object, Method method) &&
+            requires std::is_invocable_r_v<bool, Method, Object*, const T&>
+        {
+            if (!object)
+                throw std::invalid_argument{ "A validator target cannot be null." };
+
+            return std::move(*this).Validate(
+                [object, method](const T& value)
+                {
+                    return std::invoke(method, object, value);
+                }
+            );
         }
 
         Setting& Named(std::string name) &
