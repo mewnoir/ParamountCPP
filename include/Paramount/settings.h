@@ -207,7 +207,9 @@ namespace Paramount
 
         bool Set(T value)
         {
-            if (m_Validator && !m_Validator(value))
+            const auto validator = m_Validator;
+
+            if (validator && !validator(value))
                 return false;
 
             if constexpr (Detail::EqualityComparable<T>)
@@ -217,12 +219,13 @@ namespace Paramount
             }
 
             T previous = m_Value;
+            T current = value;
             m_Value = std::move(value);
 
             const auto callbacks = m_ChangedCallbacks;
 
             for (const ChangeCallback& callback : callbacks)
-                callback(previous, m_Value);
+                callback(previous, current);
 
             return true;
         }
@@ -258,10 +261,11 @@ namespace Paramount
 
         void Apply() const
         {
+            const T value = m_Value;
             const auto callbacks = m_ApplyCallbacks;
 
             for (const ApplyCallback& callback : callbacks)
-                callback(m_Value);
+                callback(value);
         }
 
         template <typename F>
