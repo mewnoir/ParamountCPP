@@ -41,8 +41,7 @@ nav:
   - Guides:
       - Usage: USAGE.md
       - JSON Adapter: JSON_ADAPTER.md
-  - Reference:
-      - C++ API: api-reference.md
+  - API Reference: api-reference.md
   - Changelog: changelog.md
 
 exclude_docs: |
