@@ -1,20 +1,19 @@
 # JSON Adapter
 
-The optional JSON adapter uses [nlohmann/json](https://github.com/nlohmann/json). The ParamountCPP core does not depend on it.
+The optional JSON adapter uses [nlohmann/json](https://github.com/nlohmann/json). The core library does not include JSON headers or depend on JSON types.
 
 ## Enable the adapter
 
-The adapter is disabled by default. Enable it when configuring ParamountCPP:
+Install nlohmann/json 3.11 or newer and enable the adapter when configuring ParamountCPP:
 
 ```powershell
-cmake -S . -B out/build/json-adapter -G Ninja -DCMAKE_BUILD_TYPE=Debug -DPARAMOUNTCPP_BUILD_JSON_ADAPTER=ON -DPARAMOUNTCPP_FETCH_JSON_DEPENDENCY=ON
-cmake --build out/build/json-adapter
-ctest --test-dir out/build/json-adapter --output-on-failure
+cmake -S . -B out/build/json -DCMAKE_BUILD_TYPE=Debug -DPARAMOUNTCPP_BUILD_JSON_ADAPTER=ON
+cmake --build out/build/json --config Debug
+ctest --test-dir out/build/json -C Debug --output-on-failure
+cmake --install out/build/json --config Debug --prefix out/install/json
 ```
 
-When `PARAMOUNTCPP_FETCH_JSON_DEPENDENCY` is enabled, CMake first searches for an installed nlohmann/json package and fetches version 3.12.0 only when no suitable package is available. Leave this option disabled when your build environment already provides the dependency.
-
-The adapter exports the optional `Paramount::Json` target. Request the component in your application:
+The adapter exports the optional `Paramount::Json` target:
 
 ```cmake
 find_package(ParamountCPP CONFIG REQUIRED COMPONENTS Json)
@@ -26,70 +25,42 @@ target_link_libraries(
 )
 ```
 
-Consumers of `Paramount::Json` must make a compatible nlohmann/json CMake package available to their own build. Fetching the dependency while building ParamountCPP does not bundle it for downstream applications.
-
-Include the adapter header:
+Include the adapter separately:
 
 ```cpp
 #include <Paramount/adapters/json.h>
 ```
 
-## Serialize and restore settings
+## Built-in converters
 
-The adapter serializes the values captured by a Registry. It does not serialize callbacks, validators, category metadata, defaults, saved-state baselines, or application state.
+The codec registry includes converters for booleans, character types, signed and unsigned integral types, floating-point types, and `std::string`.
+
+## Enum mappings
+
+Enums should normally be serialized by stable names rather than their underlying numeric values:
 
 ```cpp
-Paramount::Registry registry;
-Paramount::Setting<int> WindowWidth{ "window.width", 1280 };
-Paramount::Setting<bool> VSync{ "graphics.vsync", true };
-
-auto widthRegistration = registry.Register(WindowWidth);
-auto vsyncRegistration = registry.Register(VSync);
+enum class Quality
+{
+    Low,
+    Medium,
+    High
+};
 
 Paramount::Adapters::Json::CodecRegistry codecs;
 
-nlohmann::json configuration =
-    Paramount::Adapters::Json::Serialize(registry, codecs);
-
-configuration["settings"]["window.width"] = 1920;
-
-const auto result = Paramount::Adapters::Json::Deserialize(
-    registry,
-    configuration,
-    codecs
-);
-
-if (!result.Succeeded())
-{
-    // Inspect result.Status, result.FailedIdentifier, and result.Message.
-}
+codecs.RegisterEnum<Quality>({
+    { Quality::Low, "Low" },
+    { Quality::Medium, "Medium" },
+    { Quality::High, "High" }
+});
 ```
 
-The document stores a format version and values keyed by Setting identifier:
+An unknown enum name is rejected during deserialization. An enum value without a registered name is rejected during serialization.
 
-```json
-{
-    "version": 1,
-    "settings": {
-        "graphics.vsync": true,
-        "window.width": 1920
-    }
-}
-```
+## Custom converters
 
-Only identifiers present in the document are restored. Missing identifiers retain their current values. Unknown identifiers are rejected by default; set `DeserializeOptions::IgnoreUnknownSettings` to `true` to ignore them.
-
-The adapter decodes all values before changing the Registry. Once restoration begins, normal validators and change callbacks run. Their exceptions propagate, and earlier changes are not rolled back. Deserialization does not call `Apply()`, `MarkSaved()`, or perform file I/O.
-
-## Custom value types
-
-The adapter includes codecs for common scalar types. Register a default nlohmann conversion for a type that already supports it:
-
-```cpp
-codecs.RegisterDefault<std::vector<int>>();
-```
-
-For application-specific types, provide explicit encoder and decoder functions:
+Register an encoder and decoder for an application-defined type:
 
 ```cpp
 struct Color
@@ -119,4 +90,33 @@ codecs.Register<Color>(
 );
 ```
 
-Codecs are selected by exact C++ type. Registering another codec for the same type replaces the previous one. Keep the application-owned `CodecRegistry` alive while serialization or deserialization uses it.
+Types already supported by nlohmann/json can use `RegisterDefault<T>()`. A custom converter registered for an exact C++ type replaces its existing codec.
+
+## Serialize and deserialize
+
+```cpp
+ApplicationSettings settings;
+Paramount::Adapters::Json::CodecRegistry codecs;
+
+// Register enum and custom-type converters before serialization.
+
+const auto document = Paramount::Adapters::Json::Serialize(settings, codecs);
+const auto result = Paramount::Adapters::Json::Deserialize(settings, document, codecs);
+
+if (!result.Succeeded())
+{
+    // Handle the reported status, path, and message.
+}
+```
+
+The document contains a format version and a nested `settings` object. Root-level settings are stored directly in that object. Categories become nested JSON objects. A setting's serialization name defaults to its C++ member name and can be overridden with `.Named("stable_name")`.
+
+The adapter converts settings to and from an in-memory JSON value. It does not open files or choose a storage location. The application owns file I/O and should call `MarkSaved()` only after the serialized data has been successfully persisted. After a successful restore, the application can also call `MarkSaved()` if the restored values represent the new saved baseline.
+
+Deserialization decodes the complete document and validates every decoded value before applying any setting. Each decoded value is checked during preflight and checked again by the setting when it is applied. This preserves the setting's normal validation guarantees even if callbacks change other settings' validators during application. A decoding or preflight validation failure therefore leaves all setting values unchanged. Once application begins, change callbacks run normally; if a callback throws, values already applied are not rolled back because callback side effects cannot be made transactional. Validators should be deterministic and free of side effects because they can be evaluated more than once during deserialization.
+
+## Serialization name uniqueness
+
+Serialization names must be unique among siblings in each category. This applies to settings and categories alike, including root-level members. The adapter checks the complete settings metadata tree before serializing or deserializing.
+
+Serialization throws `std::invalid_argument` when duplicate names are found. Deserialization returns `DeserializeStatus::InvalidSettingsSchema` and reports the ambiguous path in `FailedPath`. Rename one of the members with `.Named("stable_name")` or `SetSerializationName("stable_name")` to resolve the conflict.

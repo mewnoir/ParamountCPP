@@ -1,3 +1,3 @@
 #pragma once
 
-#include <Paramount/registry.h>
+#include <Paramount/settings.h>

@@ -1,172 +1,163 @@
 # Using ParamountCPP
 
-This guide covers the common operations needed to use settings in an application. The [C++ API reference](api-reference.md) documents every public type and function.
+This guide describes the declarative settings API currently under development. The API is a preview and may change before its first stable release.
 
 ## Declare settings
 
-Use a namespace-scope setting for application-wide values:
+Derive an application settings type from `Paramount::Settings`. Declare values as members using `PARAMOUNT_SETTING`:
 
 ```cpp
-namespace ApplicationSettings
-{
-    inline Paramount::Setting<int> WindowWidth{
-        "window.width",
-        1280
-    };
+#include <Paramount/paramount.h>
 
-    inline Paramount::Setting<bool> VSync{
-        "graphics.vsync",
-        true
-    };
-}
-```
-
-Use a member setting when each object needs independent values:
-
-```cpp
-class UserPreferences
+class ApplicationSettings : public Paramount::Settings
 {
 public:
-    Paramount::Setting<std::string> ProfileName{
-        "profile.name",
-        "Default"
-    };
+    PARAMOUNT_SETTING(int, WindowWidth, 1280);
+    PARAMOUNT_SETTING(bool, VSync, true);
+    PARAMOUNT_SETTING(float, Gamma, 2.2f);
 };
 ```
 
-Both forms use the same Setting API. The application owns each Setting object.
+The declared C++ type determines the setting value type. No string identifier is required. The member name is used as its default metadata name.
 
-## Register settings
+## Optional categories
 
-A Registry provides lookup and bulk operations. Keep each returned registration alive for as long as the Setting should be available through that Registry:
-
-```cpp
-UserPreferences preferences;
-Paramount::Registry registry;
-
-auto widthRegistration = registry.Register(ApplicationSettings::WindowWidth);
-auto vsyncRegistration = registry.Register(ApplicationSettings::VSync);
-auto profileRegistration = registry.Register(preferences.ProfileName);
-```
-
-A Registry does not own registered Settings. Each Setting must outlive its registration and any Registry operation currently using it. A Setting can be registered with more than one independent Registry.
-
-## Read and update values
-
-Use the Setting directly when the identifier is known at compile time:
+Categories are optional. Root-level settings and categories can coexist:
 
 ```cpp
-ApplicationSettings::WindowWidth.Set(1920);
-const int width = ApplicationSettings::WindowWidth.Get();
-```
-
-Use the Registry when the identifier is only known at runtime:
-
-```cpp
-const auto width = registry.Get<int>("window.width");
-if (width)
+class ApplicationSettings : public Paramount::Settings
 {
-    // Use the retrieved value.
-}
+public:
+    PARAMOUNT_SETTING(std::string, ProfileName, "Default");
 
-const bool updated = registry.Set(
-    "window.width",
-    std::any{ 2560 }
-);
+    PARAMOUNT_CATEGORY(Window,
+    {
+        PARAMOUNT_SETTING(int, Width, 1280);
+        PARAMOUNT_SETTING(int, Height, 720);
+    });
+
+    PARAMOUNT_SETTING(bool, EnableLogging, true);
+};
 ```
 
-A typed Registry read returns an empty `std::optional` when the identifier is missing or the requested type does not match. Dynamic writes require an exact type match; ParamountCPP does not convert values implicitly.
-
-## Validate values
-
-Attach a validator to reject values that do not meet application rules:
+Categories can be nested:
 
 ```cpp
-ApplicationSettings::WindowWidth.SetValidator(
-    [](const int& width) -> std::optional<std::string>
-    {
-        if (width < 640 || width > 7680)
-            return "Window width must be between 640 and 7680.";
+PARAMOUNT_CATEGORY(Graphics,
+{
+    PARAMOUNT_SETTING(float, Gamma, 2.2f);
 
-        return std::nullopt;
+    PARAMOUNT_CATEGORY(Advanced,
+    {
+        PARAMOUNT_SETTING(int, AnisotropicFiltering, 16);
+    });
+});
+```
+
+## Access values
+
+Each settings object owns its own values:
+
+```cpp
+ApplicationSettings settings;
+
+settings.ProfileName.Set("Developer");
+settings.Window.Width.Set(1920);
+settings.Window.Height = 1080;
+settings.EnableLogging = false;
+
+const int width = settings.Window.Width.Get();
+```
+
+A second `ApplicationSettings` object has independent values and callbacks. Settings objects are intentionally non-copyable and non-movable while their metadata tree uses references to declared subobjects. Individual settings can be moved, but moving one out of its category removes its parent relationship when that category is destroyed.
+
+## Value state
+
+Settings expose separate comparisons for defaults and persisted values:
+
+- `IsModified()` reports whether the current value differs from its default.
+- `IsDirty()` reports whether the current value differs from the last saved baseline.
+- `MarkSaved()` records the current value as the new saved baseline.
+- `Reset()` restores the default through the normal change path.
+
+The comparison functions are available when the setting type supports equality comparison. The core does not perform file I/O. Call `MarkSaved()` only after the application has successfully persisted the corresponding data.
+
+## Callbacks and validation
+
+Callbacks accept native C++ callables, including lambdas and function pointers:
+
+```cpp
+void ApplyWindowWidth(const int& width);
+
+class ApplicationSettings : public Paramount::Settings
+{
+public:
+    PARAMOUNT_SETTING(int, WindowWidth, 1280)
+        .OnChanged(
+            [](const int& previous, const int& current)
+            {
+                NotifyWindowWidthChanged(previous, current);
+            }
+        )
+        .OnApply(&ApplyWindowWidth);
+};
+```
+
+Callbacks can also be connected after construction:
+
+```cpp
+settings.WindowWidth.OnApply(
+    [&window](const int& width)
+    {
+        window.Resize(width);
     }
 );
 ```
 
-Return `std::nullopt` to accept a value or an error message to reject it. A rejected value throws `std::invalid_argument` and leaves the stored value unchanged.
-
-Validation belongs to the Setting, so it applies to both direct changes and Registry writes.
-
-## React to changes and apply values
-
-Change callbacks run when the stored value changes:
+An existing instance method can be bound without writing a forwarding lambda:
 
 ```cpp
-ApplicationSettings::WindowWidth.AddOnChanged(
-    [](const int& previous, const int& current)
-    {
-        // Update dependent configuration state.
-    }
+settings.WindowWidth.OnChanged(
+    this,
+    &Application::HandleWindowWidthChanged
 );
 ```
 
-Apply callbacks are invoked only when the application explicitly applies a Setting:
+The object pointer is non-owning. It must remain valid whenever the callback can run.
+
+A callback capturing an object does not extend that object's lifetime. Clear callbacks before destroying any captured object if the setting may outlive it.
+
+- `OnChanged(previous, current)` runs after an accepted value change, but not when the value is unchanged. The callback list is snapshotted before the value is changed, so callbacks may register or clear callbacks without invalidating the active iteration. Stateful callable instances retain their state between invocations.
+- `OnApply(value)` runs only when `Apply()` is called. Its callback list is also snapshotted before invocation, and stateful callable instances retain their state between invocations.
+- If an `OnChanged` callback throws, the new value remains stored and the exception propagates. Remaining callbacks in that invocation are not called.
+- If an `OnApply` callback throws, the exception propagates and remaining callbacks in that invocation are not called.
+- `Validate(value)` checks a candidate before it is stored and verifies the default and current values when the validator is installed. Validators should be deterministic and free of side effects.
+- `Set(value)` returns `false` when validation rejects the candidate.
+- Assignment forwards to `Set(value)` and throws `std::invalid_argument` when validation rejects the value.
+- `ClearOnChanged()`, `ClearOnApply()`, and `ClearValidator()` remove the corresponding registered callbacks or validator.
+
+## Built-in and custom types
+
+The setting preserves its exact C++ type. The core supports ordinary copyable value types, including arithmetic types, strings, and enums. Serialization support is supplied separately by format-specific converters.
+
+A type being valid as a C++ setting does not automatically make it serializable. Custom structures and enums require an adapter converter or explicit mapping.
+
+## Dynamic metadata
+
+The declaration macros generate metadata alongside the actual C++ members. The metadata tree exposes names, categories, and exact value types for generic tools and serialization adapters.
+
+Dynamic path lookup is secondary to direct member access:
 
 ```cpp
-ApplicationSettings::WindowWidth.AddOnApply(
-    [](const int& width)
-    {
-        // Update the application's effective window size.
-    }
-);
-
-registry.Apply("window.width");
-registry.ApplyAll();
+Paramount::SettingBase* setting =
+    Paramount::FindSetting(settings, "Window.Width");
 ```
 
-Changing a value does not apply it automatically. Both callback types run synchronously; exceptions from user callbacks propagate to the caller.
+Lookup paths use declared C++ member names, not JSON serialization-name overrides. The path is metadata, not the setting's identity in ordinary application code.
 
-## Capture and restore values
+## Current limitations
 
-A Registry snapshot contains copies of the currently registered values. It is independent of the Registry and can be passed to application-owned persistence code:
-
-```cpp
-const Paramount::RegistrySnapshot snapshot = registry.GetSnapshot();
-
-for (const auto& entry : snapshot.Entries)
-{
-    // Store entry.Identifier and entry.Value using the application's format.
-}
-```
-
-Restore a complete snapshot with:
-
-```cpp
-const auto result = registry.RestoreSnapshot(snapshot);
-if (!result.Succeeded())
-{
-    // Inspect result.Status and result.FailedIdentifier.
-}
-```
-
-Restoration checks identifiers and value types before changing settings. The mutation phase is not transactional: if a validator or callback throws, values restored earlier in the operation remain changed. Restoration does not apply values or write files.
-
-## Track saved values
-
-`IsModified()` compares a value with its default. `IsDirty()` compares it with the last value marked as saved:
-
-```cpp
-if (ApplicationSettings::WindowWidth.IsDirty())
-{
-    const auto snapshot = registry.GetSnapshot();
-
-    if (SaveConfiguration(snapshot))
-        ApplicationSettings::WindowWidth.MarkSaved();
-}
-```
-
-`SaveConfiguration` represents persistence code owned by the application. Call `MarkSaved()` only after the corresponding value has been saved successfully.
-
-## JSON support
-
-For applications using nlohmann/json, enable the optional adapter instead of writing a codec layer yourself. See the [JSON Adapter guide](JSON_ADAPTER.md).
+- The declarative API is under active development.
+- The JSON adapter is optional and requires nlohmann/json 3.11 or newer when enabled.
+- Settings values must be copy constructible and copy assignable.
+- The metadata declaration macros generate metadata for declared members; they are not general-purpose C++ reflection.
