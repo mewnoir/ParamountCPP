@@ -1,5 +1,5 @@
 site_name: ParamountCPP
-site_description: Typed application settings and runtime configuration for C++20.
+site_description: Declarative, strongly typed application settings for C++20.
 site_url: https://mewnoir.github.io/ParamountCPP/
 repo_url: https://github.com/mewnoir/ParamountCPP
 repo_name: mewnoir/ParamountCPP
