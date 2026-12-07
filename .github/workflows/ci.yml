@@ -36,3 +36,25 @@ jobs:
 
       - name: Test
         run: ctest --test-dir build --build-config Debug --output-on-failure
+
+  json-adapter:
+    name: JSON adapter (Ubuntu)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install nlohmann/json
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes nlohmann-json3-dev
+
+      - name: Configure
+        run: cmake -S . -B build-json -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON -DPARAMOUNTCPP_BUILD_JSON_ADAPTER=ON
+
+      - name: Build
+        run: cmake --build build-json --config Debug --parallel
+
+      - name: Test
+        run: ctest --test-dir build-json --build-config Debug --output-on-failure
