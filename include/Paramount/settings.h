@@ -39,6 +39,19 @@ namespace Paramount
             return m_Name;
         }
 
+        const std::string& GetSerializationName() const noexcept
+        {
+            return m_SerializationName;
+        }
+
+        void SetSerializationName(std::string name)
+        {
+            if (name.empty() || name.find('.') != std::string::npos)
+                throw std::invalid_argument{ "A serialization name must be a non-empty path segment." };
+
+            m_SerializationName = std::move(name);
+        }
+
         virtual NodeKind GetKind() const noexcept = 0;
 
     protected:
@@ -46,6 +59,7 @@ namespace Paramount
 
         Category* m_Parent = nullptr;
         std::string m_Name;
+        std::string m_SerializationName;
     };
 
     class Category : public Node
@@ -80,7 +94,8 @@ namespace Paramount
 
     inline Node::Node(Category* parent, std::string_view name)
         : m_Parent(parent),
-          m_Name(name)
+          m_Name(name),
+        m_SerializationName(name)
     {
         if (m_Parent)
             m_Parent->Add(this);
@@ -88,7 +103,8 @@ namespace Paramount
 
     inline Node::Node(Node&& other) noexcept
         : m_Parent(other.m_Parent),
-          m_Name(std::move(other.m_Name))
+          m_Name(std::move(other.m_Name)),
+          m_SerializationName(std::move(other.m_SerializationName))
     {
         if (m_Parent)
             m_Parent->Replace(&other, this);
@@ -307,6 +323,18 @@ namespace Paramount
         Setting&& Validate(F&& validator) &&
         {
             m_Validator = std::forward<F>(validator);
+            return std::move(*this);
+        }
+
+        Setting& Named(std::string name) &
+        {
+            SetSerializationName(std::move(name));
+            return *this;
+        }
+
+        Setting&& Named(std::string name) &&
+        {
+            SetSerializationName(std::move(name));
             return std::move(*this);
         }
 
