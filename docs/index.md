@@ -2,108 +2,37 @@
 
 # Settings that stay out of your way
 
-ParamountCPP is a lightweight C++20 library for declaring typed application settings, validating changes, and coordinating runtime access without dictating how your application stores or presents configuration.
-
-[Get started](getting-started.md){ .md-button .md-button--primary }
-[Explore the API](api-reference.md){ .md-button }
+ParamountCPP is being redesigned as a lightweight C++20 library built around direct, strongly typed settings members, optional categories, declarative callbacks, and format-independent serialization.
 
 </div>
+
+!!! warning "The 0.1.0 preview is being superseded"
+    The current preview uses a string-identifier and Registry-centered API that is not the intended long-term interface. Do not adopt it for new projects. The replacement API is under development on the `redesign/declarative-settings-api` branch.
 
 ---
 
-## The essentials
+## Intended direction
 
-<div class="grid cards" markdown>
+- **Direct typed access**
 
-- **Typed settings**
+  Access settings as ordinary C++ members without declaring or looking up string identifiers.
 
-  Declare values with their C++ type, default, and optional validation rules.
+- **Optional categories**
 
-- **Runtime access**
+  Organize settings into nested categories when useful, or declare them directly on the settings object.
 
-  Register settings and find or update them by identifier through a Registry.
+- **Declarative callbacks**
 
-- **Explicit application**
+  Attach change, apply, and validation callbacks using lambdas or existing callable functions.
 
-  Keep changing a value separate from applying it to the running application.
+- **Type-aware serialization**
 
-- **Persistence freedom**
+  Support built-in C++ types and enums, with extensible converters for application-defined types.
 
-  Capture and restore snapshots using the storage format your application already uses.
+- **Format independence**
 
-- **Optional JSON**
+  Keep the core independent of JSON, TOML, YAML, and other serialization formats.
 
-  Add the nlohmann/json adapter only when you need it.
+## Development
 
-- **No required third-party dependencies**
-
-  The core stays independent of UI frameworks, filesystems, and serialization libraries.
-
-</div>
-
-## A small example
-
-```cpp
-#include <Paramount/paramount.h>
-
-Paramount::Setting<int> WindowWidth{ "window.width", 1280 };
-
-int main()
-{
-    Paramount::Registry settings;
-    auto registration = settings.Register(WindowWidth);
-
-    WindowWidth.AddOnChanged(
-        [](const int& previous, const int& current)
-        {
-            // React to a stored value change.
-        }
-    );
-
-    WindowWidth.AddOnApply(
-        [](const int& width)
-        {
-            // Apply the value to the application.
-        }
-    );
-
-    WindowWidth.Set(1920);
-    settings.ApplyAll();
-}
-```
-
-A Setting owns its value and callbacks. A Registry provides non-owning runtime access; the RAII Registration controls how long the Setting remains registered.
-
-## Choose a guide
-
-<div class="grid cards" markdown>
-
-- **Getting Started**
-
-  Build, install, and link ParamountCPP to a CMake application.
-
-  [Read the guide](getting-started.md)
-
-- **Usage Guide**
-
-  Work with validation, callbacks, snapshots, and saved-state tracking.
-
-  [Explore usage](USAGE.md)
-
-- **JSON Adapter**
-
-  Serialize and restore settings with the optional nlohmann/json integration.
-
-  [Read about JSON](JSON_ADAPTER.md)
-
-- **C++ API Reference**
-
-  Browse the generated reference for public classes and functions.
-
-  [Open the reference](api-reference.md)
-
-</div>
-
-## Project status
-
-ParamountCPP **0.1.0 preview** has been validated on Windows x64 with MSVC in Debug and Release configurations. Linux and macOS have not yet been validated.
+The existing usage guides and API reference describe the previous preview implementation. They are retained temporarily for historical reference and will be replaced as the new API is implemented and validated.
