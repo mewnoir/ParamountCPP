@@ -91,6 +91,23 @@ if(BUILD_TESTING)
         COMMAND ParamountCPPTests
     )
 
+    if(PARAMOUNTCPP_BUILD_JSON_ADAPTER)
+        add_executable(ParamountCPPJsonTests
+            tests/json_adapter_tests.cpp
+        )
+
+        target_link_libraries(
+            ParamountCPPJsonTests
+            PRIVATE
+                Paramount::Json
+        )
+
+        add_test(
+            NAME ParamountCPPJsonTests
+            COMMAND ParamountCPPJsonTests
+        )
+    endif()
+
     add_test(
         NAME ParamountCPPInstallConsumer
         COMMAND
