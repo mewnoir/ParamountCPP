@@ -1,6 +1,6 @@
 # Using ParamountCPP
 
-This guide describes the declarative settings API currently under development. The API is a preview and may change before its first release.
+This guide describes the declarative settings API currently under development. The API is a preview and may change before its first stable release.
 
 ## Declare settings
 
@@ -71,7 +71,18 @@ const int width = settings.Window.Width.Get();
 
 A second `ApplicationSettings` object has independent values and callbacks. Settings objects are intentionally non-copyable and non-movable while their metadata tree uses references to declared subobjects. Individual settings can be moved, but moving one out of its category removes its parent relationship when that category is destroyed.
 
-## Callbacks
+## Value state
+
+Settings expose separate comparisons for defaults and persisted values:
+
+- `IsModified()` reports whether the current value differs from its default.
+- `IsDirty()` reports whether the current value differs from the last saved baseline.
+- `MarkSaved()` records the current value as the new saved baseline.
+- `Reset()` restores the default through the normal change path.
+
+The comparison functions are available when the setting type supports equality comparison. The core does not perform file I/O. Call `MarkSaved()` only after the application has successfully persisted the corresponding data.
+
+## Callbacks and validation
 
 Callbacks accept native C++ callables, including lambdas and function pointers:
 
@@ -114,15 +125,16 @@ settings.WindowWidth.OnChanged(
 
 The object pointer is non-owning. It must remain valid whenever the callback can run.
 
-A callback capturing an object does not extend that object's lifetime. Remove or clear callbacks before destroying any captured object if the setting may outlive it.
+A callback capturing an object does not extend that object's lifetime. Clear callbacks before destroying any captured object if the setting may outlive it.
 
-- `OnChanged(previous, current)` runs after an accepted value change. The callback list is snapshotted before the value is changed, so callbacks may register or clear callbacks without invalidating the active iteration. Stateful callable instances retain their state between invocations.
+- `OnChanged(previous, current)` runs after an accepted value change, but not when the value is unchanged. The callback list is snapshotted before the value is changed, so callbacks may register or clear callbacks without invalidating the active iteration. Stateful callable instances retain their state between invocations.
 - `OnApply(value)` runs only when `Apply()` is called. Its callback list is also snapshotted before invocation, and stateful callable instances retain their state between invocations.
 - If an `OnChanged` callback throws, the new value remains stored and the exception propagates. Remaining callbacks in that invocation are not called.
+- If an `OnApply` callback throws, the exception propagates and remaining callbacks in that invocation are not called.
 - `Validate(value)` checks a candidate before it is stored and verifies the default and current values when the validator is installed. Validators should be deterministic and free of side effects.
 - `Set(value)` returns `false` when validation rejects the candidate.
 - Assignment forwards to `Set(value)` and throws `std::invalid_argument` when validation rejects the value.
-- `Reset()` restores the default through the normal change path.
+- `ClearOnChanged()`, `ClearOnApply()`, and `ClearValidator()` remove the corresponding registered callbacks or validator.
 
 ## Built-in and custom types
 
@@ -141,10 +153,11 @@ Paramount::SettingBase* setting =
     Paramount::FindSetting(settings, "Window.Width");
 ```
 
-The path is metadata, not the setting's identity in ordinary application code.
+Lookup paths use declared C++ member names, not JSON serialization-name overrides. The path is metadata, not the setting's identity in ordinary application code.
 
 ## Current limitations
 
 - The declarative API is under active development.
-- The JSON adapter is optional and requires nlohmann/json when enabled.
+- The JSON adapter is optional and requires nlohmann/json 3.11 or newer when enabled.
+- Settings values must be copy constructible and copy assignable.
 - The metadata declaration macros generate metadata for declared members; they are not general-purpose C++ reflection.
