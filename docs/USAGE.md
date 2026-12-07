@@ -118,7 +118,9 @@ A callback capturing an object does not extend that object's lifetime. Remove or
 
 - `OnChanged(previous, current)` runs after an accepted value change.
 - `OnApply(value)` runs only when `Apply()` is called.
-- `Validate(value)` checks a candidate before it is stored.
+- `Validate(value)` checks a candidate before it is stored and verifies the default and current values when the validator is installed.
+- `Set(value)` returns `false` when validation rejects the candidate.
+- Assignment forwards to `Set(value)` and throws `std::invalid_argument` when validation rejects the value.
 - `Reset()` restores the default through the normal change path.
 
 ## Built-in and custom types
