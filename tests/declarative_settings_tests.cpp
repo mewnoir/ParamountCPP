@@ -62,6 +62,20 @@ int main()
     assert(!first.VSync.Set(false));
     assert(first.VSync.Get());
 
+    bool rejectedAssignment = false;
+
+    try
+    {
+        first.VSync = false;
+    }
+    catch (const std::invalid_argument&)
+    {
+        rejectedAssignment = true;
+    }
+
+    assert(rejectedAssignment);
+    assert(first.VSync.Get());
+
     first.WindowWidth.Set(1920);
     assert(first.WindowWidth.Get() == 1920);
     assert(first.LastWidthChange == 640);
