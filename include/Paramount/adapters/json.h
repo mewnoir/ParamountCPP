@@ -491,7 +491,7 @@ namespace Paramount::Adapters::Json
 
         for (const Detail::PendingValue& entry : pending)
         {
-            if (!entry.Setting->SetValidatedValue(entry.Value))
+            if (!entry.Setting->SetValue(entry.Value))
             {
                 return {
                     DeserializeStatus::InvalidValue,
