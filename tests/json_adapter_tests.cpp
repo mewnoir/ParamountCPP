@@ -20,6 +20,18 @@ struct Color
 class ApplicationSettings : public Paramount::Settings
 {
 public:
+    PARAMOUNT_SETTING(int, AValue, 1)
+        .Named("a_value");
+
+    PARAMOUNT_SETTING(int, ZValue, 1)
+        .Named("z_value")
+        .Validate(
+            [](const int& value)
+            {
+                return value >= 0;
+            }
+        );
+
     PARAMOUNT_SETTING(int, WindowWidth, 1280)
         .Named("window_width");
 
@@ -86,6 +98,23 @@ int main()
     assert(settings.Graphics.Accent.Get().Red == 10);
     assert(settings.Graphics.Accent.Get().Green == 20);
     assert(settings.Graphics.Accent.Get().Blue == 30);
+
+    settings.AValue.Set(5);
+
+    JsonValue invalidDocument = document;
+    invalidDocument["settings"]["a_value"] = 100;
+    invalidDocument["settings"]["z_value"] = -1;
+
+    const DeserializeResult rejectedResult = Deserialize(
+        settings,
+        invalidDocument,
+        codecs
+    );
+
+    assert(!rejectedResult.Succeeded());
+    assert(rejectedResult.Status == DeserializeStatus::InvalidValue);
+    assert(rejectedResult.FailedPath == "z_value");
+    assert(settings.AValue.Get() == 5);
 
     return 0;
 }
