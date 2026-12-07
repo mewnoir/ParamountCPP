@@ -111,3 +111,9 @@ if (!result.Succeeded())
 The document contains a format version and a nested `settings` object. Root-level settings are stored directly in that object. Categories become nested JSON objects. A setting's serialization name defaults to its C++ member name and can be overridden with `.Named("stable_name")`.
 
 Deserialization decodes the complete document and validates every decoded value before applying any setting. A decoding or validation failure therefore leaves all setting values unchanged. Once application begins, change callbacks run normally; if a callback throws, values already applied are not rolled back because callback side effects cannot be made transactional. File I/O and saved-state marking remain the application's responsibility. Validators should be deterministic and free of side effects because deserialization validates candidates before applying them.
+
+## Serialization name uniqueness
+
+Serialization names must be unique among siblings in each category. This applies to settings and categories alike, including root-level members. The adapter checks the complete settings metadata tree before serializing or deserializing.
+
+Serialization throws `std::invalid_argument` when duplicate names are found. Deserialization returns `DeserializeStatus::InvalidSettingsSchema` and reports the ambiguous path in `FailedPath`. Rename one of the members with `.Named("stable_name")` or `SetSerializationName("stable_name")` to resolve the conflict.
