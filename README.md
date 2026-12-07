@@ -6,11 +6,11 @@ A lightweight C++20 library for declaring strongly typed application settings.
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-blue.svg)](https://en.cppreference.com/w/cpp/20)
 [![CMake](https://img.shields.io/badge/CMake-3.22.1%2B-064F8C.svg)](https://cmake.org/)
 
-> **Development status:** The declarative API is under active development and is not ready for adoption. The previous 0.1.0 preview API is being superseded. No stable release is available.
+> **Development status:** The declarative API is under active development and is not ready for production adoption. It supersedes the previous 0.1.0 preview API. No stable release is available.
 
-ParamountCPP is designed around direct C++ member access, optional categories, declarative callbacks, and format-independent serialization.
+ParamountCPP is built around direct C++ member access, optional categories, declarative callbacks, and format-independent serialization.
 
-## Intended API
+## API
 
 ```cpp
 #include <Paramount/paramount.h>
@@ -38,23 +38,28 @@ int main()
 }
 ```
 
-Settings are ordinary typed members. Categories are optional, and root settings can coexist with nested categories.
+Settings are ordinary typed members. Categories are optional, and root-level settings can coexist with nested categories. No string identifiers are required for normal declaration or access.
 
 ## Design goals
 
-- Direct typed access without mandatory string identifiers.
-- Independent settings instances with their own values.
-- Inline callbacks using native C++ lambdas or existing functions.
-- Built-in support for arithmetic types, strings, and enums.
-- Extensible converters for user-defined types.
-- Optional serialization adapters, independent from the core.
+- Direct, strongly typed member access.
+- Independent values and callback state for each settings instance.
+- Inline callbacks using native C++ lambdas, function pointers, and compatible callables.
+- Validation, reset, modified-state tracking, and saved-state dirty tracking.
+- Generated metadata for generic tools and serialization adapters.
+- Optional serialization adapters independent from the core.
 - No mandatory third-party dependencies.
 
-## Development
+## Documentation
 
-The redesign is being developed on the `redesign/declarative-settings-api` branch. The existing `master` branch is preserved as the previous preview reference until the replacement is validated.
+- [Getting Started](docs/getting-started.md)
+- [Usage Guide](docs/USAGE.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [JSON Adapter](docs/JSON_ADAPTER.md)
+- [Changelog](docs/changelog.md)
+- [C++ API Reference](https://mewnoir.github.io/ParamountCPP/api/)
 
-See [the architecture](docs/ARCHITECTURE.md) and [usage guide](docs/USAGE.md) for the current design. Both describe an evolving API and are not a stability commitment.
+The public API and documentation are still evolving. See the [development branch](https://github.com/mewnoir/ParamountCPP/tree/redesign/declarative-settings-api) for the current implementation.
 
 ## License
 
