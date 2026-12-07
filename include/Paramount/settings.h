@@ -66,6 +66,8 @@ namespace Paramount
             NodeKind kind = NodeKind::Category
         );
 
+        void AdoptParentFrom(Node& other) noexcept;
+
         Category* m_Parent = nullptr;
         std::string m_Name;
         std::string m_SerializationName;
@@ -114,6 +116,16 @@ namespace Paramount
           m_SerializationName(std::move(other.m_SerializationName)),
           m_Kind(other.m_Kind)
     {
+        if (m_Parent)
+            m_Parent->Replace(&other, this);
+
+        other.m_Parent = nullptr;
+    }
+
+    inline void Node::AdoptParentFrom(Node& other) noexcept
+    {
+        m_Parent = other.m_Parent;
+
         if (m_Parent)
             m_Parent->Replace(&other, this);
 
@@ -175,13 +187,25 @@ namespace Paramount
 
         SettingBase(const SettingBase&) = delete;
         SettingBase& operator=(const SettingBase&) = delete;
-        SettingBase(SettingBase&&) noexcept = default;
+        SettingBase(SettingBase&& other)
+            : Node(nullptr, other.GetName(), NodeKind::Setting)
+        {
+            SetSerializationName(other.GetSerializationName());
+        }
+
         SettingBase& operator=(SettingBase&&) = delete;
 
         virtual std::any GetValue() const = 0;
         virtual bool CanSetValue(const std::any& value) const = 0;
         virtual bool SetValue(const std::any& value) = 0;
+        virtual bool SetValidatedValue(const std::any& value) = 0;
         virtual const std::type_info& GetValueType() const noexcept = 0;
+
+    protected:
+        void CommitMoveFrom(SettingBase& other) noexcept
+        {
+            AdoptParentFrom(other);
+        }
     };
 
     namespace Detail
@@ -213,9 +237,7 @@ namespace Paramount
         {
         }
 
-        Setting(Setting&& other) noexcept(
-            std::is_nothrow_move_constructible_v<T>
-        )
+        Setting(Setting&& other)
             : SettingBase(std::move(other)),
               m_DefaultValue(std::move_if_noexcept(other.m_DefaultValue)),
               m_Value(std::move_if_noexcept(other.m_Value)),
@@ -224,6 +246,7 @@ namespace Paramount
               m_ChangedCallbacks(std::move(other.m_ChangedCallbacks)),
               m_ApplyCallbacks(std::move(other.m_ApplyCallbacks))
         {
+            CommitMoveFrom(other);
         }
 
         Setting(const Setting&) = delete;
@@ -242,27 +265,7 @@ namespace Paramount
 
         bool Set(T value)
         {
-            const auto validator = m_Validator;
-
-            if (validator && !validator(value))
-                return false;
-
-            if constexpr (Detail::EqualityComparable<T>)
-            {
-                if (m_Value == value)
-                    return true;
-            }
-
-            const auto callbacks = m_ChangedCallbacks;
-
-            T previous = m_Value;
-            T current = value;
-            m_Value = value;
-
-            for (const ChangeCallback& callback : callbacks)
-                callback(previous, current);
-
-            return true;
+            return SetValueImpl(std::move(value), true);
         }
 
         Setting& operator=(T value)
@@ -503,12 +506,46 @@ namespace Paramount
             return typedValue && Set(*typedValue);
         }
 
+        bool SetValidatedValue(const std::any& value) override
+        {
+            const T* typedValue = std::any_cast<T>(&value);
+            return typedValue && SetValueImpl(*typedValue, false);
+        }
+
         const std::type_info& GetValueType() const noexcept override
         {
             return typeid(T);
         }
 
     private:
+        bool SetValueImpl(T value, bool validate)
+        {
+            if (validate)
+            {
+                const auto validator = m_Validator;
+
+                if (validator && !validator(value))
+                    return false;
+            }
+
+            if constexpr (Detail::EqualityComparable<T>)
+            {
+                if (m_Value == value)
+                    return true;
+            }
+
+            const auto callbacks = m_ChangedCallbacks;
+
+            T previous = m_Value;
+            T current = value;
+            m_Value = value;
+
+            for (const ChangeCallback& callback : callbacks)
+                callback(previous, current);
+
+            return true;
+        }
+
         T m_DefaultValue;
         T m_Value;
         std::unique_ptr<T> m_SavedValue;
