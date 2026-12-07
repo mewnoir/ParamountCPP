@@ -59,7 +59,7 @@ Settings are ordinary typed members. Categories are optional, and root-level set
 - [Changelog](docs/changelog.md)
 - [C++ API Reference](https://mewnoir.github.io/ParamountCPP/api/)
 
-The public API and documentation are still evolving. See the [development branch](https://github.com/mewnoir/ParamountCPP/tree/redesign/declarative-settings-api) for the current implementation.
+The current implementation is maintained on the [master branch](https://github.com/mewnoir/ParamountCPP/tree/master).
 
 ## License
 
