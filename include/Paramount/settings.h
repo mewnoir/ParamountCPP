@@ -26,6 +26,8 @@ namespace Paramount
 
     class Node
     {
+        friend class Category;
+
     public:
         Node(const Node&) = delete;
         Node& operator=(const Node&) = delete;
@@ -74,6 +76,7 @@ namespace Paramount
     {
     public:
         Category(Category* parent = nullptr, std::string_view name = {});
+        ~Category();
 
         Category(const Category&) = delete;
         Category& operator=(const Category&) = delete;
@@ -126,6 +129,17 @@ namespace Paramount
     inline Category::Category(Category* parent, std::string_view name)
         : Node(parent, name, NodeKind::Category)
     {
+    }
+
+    inline Category::~Category()
+    {
+        for (Node* child : m_Children)
+        {
+            if (child && child->m_Parent == this)
+                child->m_Parent = nullptr;
+        }
+
+        m_Children.clear();
     }
 
     inline void Category::Add(Node* node)
