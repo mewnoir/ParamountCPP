@@ -157,6 +157,8 @@ namespace Paramount
         {
         }
 
+        virtual ~SettingBase() = default;
+
         SettingBase(const SettingBase&) = delete;
         SettingBase& operator=(const SettingBase&) = delete;
         SettingBase(SettingBase&&) noexcept = default;
