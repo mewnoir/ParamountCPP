@@ -10,6 +10,7 @@ Install nlohmann/json 3.11 or newer and enable the adapter when configuring Para
 cmake -S . -B out/build/json -DCMAKE_BUILD_TYPE=Debug -DPARAMOUNTCPP_BUILD_JSON_ADAPTER=ON
 cmake --build out/build/json --config Debug
 ctest --test-dir out/build/json -C Debug --output-on-failure
+cmake --install out/build/json --config Debug --prefix out/install/json
 ```
 
 The adapter exports the optional `Paramount::Json` target:
