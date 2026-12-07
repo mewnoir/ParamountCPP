@@ -110,7 +110,7 @@ if (!result.Succeeded())
 
 The document contains a format version and a nested `settings` object. Root-level settings are stored directly in that object. Categories become nested JSON objects. A setting's serialization name defaults to its C++ member name and can be overridden with `.Named("stable_name")`.
 
-Deserialization decodes the complete document and validates every decoded value before applying any setting. A decoding or validation failure therefore leaves all setting values unchanged. Once application begins, change callbacks run normally; if a callback throws, values already applied are not rolled back because callback side effects cannot be made transactional. File I/O and saved-state marking remain the application's responsibility. Validators should be deterministic and free of side effects because deserialization validates candidates before applying them.
+Deserialization decodes the complete document and validates every decoded value before applying any setting. Each decoded value is passed through its validator once during this preflight phase, then applied without invoking the validator again. A decoding or validation failure therefore leaves all setting values unchanged. Once application begins, change callbacks run normally; if a callback throws, values already applied are not rolled back because callback side effects cannot be made transactional. File I/O and saved-state marking remain the application's responsibility. Validators should be deterministic and free of side effects so the preflight phase can reliably validate the complete document.
 
 ## Serialization name uniqueness
 
