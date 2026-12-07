@@ -116,8 +116,8 @@ The object pointer is non-owning. It must remain valid whenever the callback can
 
 A callback capturing an object does not extend that object's lifetime. Remove or clear callbacks before destroying any captured object if the setting may outlive it.
 
-- `OnChanged(previous, current)` runs after an accepted value change. The callback list is snapshotted before the value is changed, so callbacks may register or clear callbacks without invalidating the active iteration.
-- `OnApply(value)` runs only when `Apply()` is called. Its callback list is also snapshotted before invocation.
+- `OnChanged(previous, current)` runs after an accepted value change. The callback list is snapshotted before the value is changed, so callbacks may register or clear callbacks without invalidating the active iteration. Stateful callable instances retain their state between invocations.
+- `OnApply(value)` runs only when `Apply()` is called. Its callback list is also snapshotted before invocation, and stateful callable instances retain their state between invocations.
 - If an `OnChanged` callback throws, the new value remains stored and the exception propagates. Remaining callbacks in that invocation are not called.
 - `Validate(value)` checks a candidate before it is stored and verifies the default and current values when the validator is installed. Validators should be deterministic and free of side effects.
 - `Set(value)` returns `false` when validation rejects the candidate.
