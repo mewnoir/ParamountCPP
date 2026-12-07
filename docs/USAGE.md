@@ -119,7 +119,7 @@ A callback capturing an object does not extend that object's lifetime. Remove or
 - `OnChanged(previous, current)` runs after an accepted value change. The callback list is snapshotted before the value is changed, so callbacks may register or clear callbacks without invalidating the active iteration.
 - `OnApply(value)` runs only when `Apply()` is called. Its callback list is also snapshotted before invocation.
 - If an `OnChanged` callback throws, the new value remains stored and the exception propagates. Remaining callbacks in that invocation are not called.
-- `Validate(value)` checks a candidate before it is stored and verifies the default and current values when the validator is installed.
+- `Validate(value)` checks a candidate before it is stored and verifies the default and current values when the validator is installed. Validators should be deterministic and free of side effects.
 - `Set(value)` returns `false` when validation rejects the candidate.
 - Assignment forwards to `Set(value)` and throws `std::invalid_argument` when validation rejects the value.
 - `Reset()` restores the default through the normal change path.
@@ -147,5 +147,5 @@ The path is metadata, not the setting's identity in ordinary application code.
 
 - The declarative API is under active development.
 - The JSON adapter is being rebuilt against the metadata tree.
-- Enum name mappings and user-defined converters are planned for the optional adapter.
+- Enum name mappings and user-defined converters are available through the optional JSON adapter.
 - The metadata declaration macros are generated declarations, not general-purpose C++ reflection.
