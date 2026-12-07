@@ -17,6 +17,46 @@ struct Color
     int Blue = 0;
 };
 
+class DuplicateRootSettings : public Paramount::Settings
+{
+public:
+    PARAMOUNT_SETTING(int, First, 1)
+        .Named("duplicate");
+
+    PARAMOUNT_SETTING(int, Second, 2)
+        .Named("duplicate");
+};
+
+class DuplicateCategorySettingSettings : public Paramount::Settings
+{
+public:
+    PARAMOUNT_CATEGORY(Graphics,
+    {
+        PARAMOUNT_SETTING(int, Quality, 1);
+    });
+
+    PARAMOUNT_SETTING(int, GraphicsValue, 2)
+        .Named("Graphics");
+
+    DuplicateCategorySettingSettings()
+    {
+        Graphics.SetSerializationName("Graphics");
+    }
+};
+
+class DuplicateNestedSettings : public Paramount::Settings
+{
+public:
+    PARAMOUNT_CATEGORY(Window,
+    {
+        PARAMOUNT_SETTING(int, Width, 1280)
+            .Named("duplicate");
+
+        PARAMOUNT_SETTING(int, Height, 720)
+            .Named("duplicate");
+    });
+};
+
 class ApplicationSettings : public Paramount::Settings
 {
 public:
@@ -115,6 +155,46 @@ int main()
     assert(rejectedResult.Status == DeserializeStatus::InvalidValue);
     assert(rejectedResult.FailedPath == "z_value");
     assert(settings.AValue.Get() == 5);
+
+    const JsonValue emptyDocument{
+        { "version", CurrentFormatVersion },
+        { "settings", JsonValue::object() }
+    };
+
+    auto verifyDuplicateSchema = [&](Paramount::Settings& duplicateSettings, const std::string& expectedPath)
+    {
+        bool serializationRejected = false;
+
+        try
+        {
+            Serialize(duplicateSettings, codecs);
+        }
+        catch (const std::invalid_argument&)
+        {
+            serializationRejected = true;
+        }
+
+        assert(serializationRejected);
+
+        const DeserializeResult duplicateResult = Deserialize(
+            duplicateSettings,
+            emptyDocument,
+            codecs
+        );
+
+        assert(!duplicateResult.Succeeded());
+        assert(duplicateResult.Status == DeserializeStatus::InvalidSettingsSchema);
+        assert(duplicateResult.FailedPath == expectedPath);
+    };
+
+    DuplicateRootSettings duplicateRootSettings;
+    verifyDuplicateSchema(duplicateRootSettings, "duplicate");
+
+    DuplicateCategorySettingSettings duplicateCategorySettingSettings;
+    verifyDuplicateSchema(duplicateCategorySettingSettings, "Graphics");
+
+    DuplicateNestedSettings duplicateNestedSettings;
+    verifyDuplicateSchema(duplicateNestedSettings, "Window.duplicate");
 
     return 0;
 }
