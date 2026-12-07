@@ -192,7 +192,7 @@ namespace Paramount
 
         Setting(Category* parent, std::string_view name, T defaultValue)
             : SettingBase(parent, name),
-              m_DefaultValue(std::move(defaultValue)),
+              m_DefaultValue(std::move_if_noexcept(defaultValue)),
               m_Value(m_DefaultValue),
               m_SavedValue(std::make_unique<T>(m_DefaultValue))
         {
@@ -200,11 +200,10 @@ namespace Paramount
 
         Setting(Setting&& other) noexcept(
             std::is_nothrow_move_constructible_v<T>
-            && std::is_nothrow_move_assignable_v<T>
         )
             : SettingBase(std::move(other)),
-              m_DefaultValue(std::move(other.m_DefaultValue)),
-              m_Value(std::move(other.m_Value)),
+              m_DefaultValue(std::move_if_noexcept(other.m_DefaultValue)),
+              m_Value(std::move_if_noexcept(other.m_Value)),
               m_SavedValue(std::move(other.m_SavedValue)),
               m_Validator(std::move(other.m_Validator)),
               m_ChangedCallbacks(std::move(other.m_ChangedCallbacks)),
@@ -241,7 +240,7 @@ namespace Paramount
 
             T previous = m_Value;
             T current = value;
-            m_Value = std::move(value);
+            m_Value = value;
 
             const auto callbacks = m_ChangedCallbacks;
 
