@@ -146,6 +146,5 @@ The path is metadata, not the setting's identity in ordinary application code.
 ## Current limitations
 
 - The declarative API is under active development.
-- The JSON adapter is being rebuilt against the metadata tree.
-- Enum name mappings and user-defined converters are available through the optional JSON adapter.
-- The metadata declaration macros are generated declarations, not general-purpose C++ reflection.
+- The JSON adapter is optional and requires nlohmann/json when enabled.
+- The metadata declaration macros generate metadata for declared members; they are not general-purpose C++ reflection.
