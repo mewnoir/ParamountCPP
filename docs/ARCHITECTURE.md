@@ -144,7 +144,7 @@ Validators should be deterministic and free of side effects. The JSON adapter ca
 
 ## 7. Metadata and Dynamic Access
 
-Each generated node exposes its declared name, serialization name, kind, parent relationship, and children. A setting node also exposes a type-erased value interface for generic tools and serialization adapters.
+Each generated node exposes its declared name, serialization name, and kind. Category nodes expose their child nodes. A setting node also exposes a type-erased value interface for generic tools and serialization adapters.
 
 The current implementation uses `std::any` for type-erased values and `std::type_info` / RTTI for runtime type identification. Consumers must compile with RTTI enabled.
 
@@ -194,7 +194,7 @@ The current project validation includes:
 - Independent settings instances.
 - Built-in scalar values, strings, enum mappings, and custom JSON converters.
 - Inline callbacks, function pointers, function objects, and member-function callbacks.
-- Validator rejection, callback mutation during dispatch, stateful callbacks, and callback exception behavior.
+- Validator rejection, callback mutation during dispatch, and stateful callbacks.
 - Reset, modified-state tracking, and saved baselines.
 - JSON round trips, malformed documents, unknown settings, unsupported versions, missing converters, invalid values, and duplicate serialization names.
 - Installed-package consumer tests for the core package and optional JSON adapter.
