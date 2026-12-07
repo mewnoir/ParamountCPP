@@ -9,7 +9,6 @@ theme:
   custom_dir: docs/overrides
   language: en
   features:
-    - navigation.tabs
     - navigation.sections
     - navigation.top
     - navigation.tracking
