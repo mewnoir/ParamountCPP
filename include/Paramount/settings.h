@@ -481,6 +481,8 @@ namespace Paramount
         {
         }
 
+        virtual ~Settings() = default;
+
         Settings(const Settings&) = delete;
         Settings& operator=(const Settings&) = delete;
         Settings(Settings&&) = delete;
