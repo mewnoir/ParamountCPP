@@ -6,6 +6,7 @@ repo_name: mewnoir/ParamountCPP
 
 theme:
   name: material
+  custom_dir: docs/overrides
   language: en
   features:
     - navigation.tabs
