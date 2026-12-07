@@ -25,7 +25,7 @@ public:
         .Validate(
             [](bool value)
             {
-                return value || true;
+                return value;
             }
         );
 
@@ -58,6 +58,8 @@ int main()
     assert(first.Window.Width.Get() == 1280);
     assert(first.Window.Advanced.Scale.Get() == 1.0f);
     assert(first.Graphics.QualityLevel.Get() == Quality::High);
+    assert(first.VSync.Get());
+    assert(!first.VSync.Set(false));
     assert(first.VSync.Get());
 
     first.WindowWidth.Set(1920);
