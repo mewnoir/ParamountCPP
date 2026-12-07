@@ -406,6 +406,31 @@ namespace Paramount::Adapters::Json
         if (!decodeResult.Succeeded())
             return decodeResult;
 
+        for (const Detail::PendingValue& entry : pending)
+        {
+            try
+            {
+                if (!entry.Setting->CanSetValue(entry.Value))
+                {
+                    return {
+                        DeserializeStatus::InvalidValue,
+                        0,
+                        entry.Path,
+                        "The setting rejected the decoded value."
+                    };
+                }
+            }
+            catch (const std::exception& exception)
+            {
+                return {
+                    DeserializeStatus::InvalidValue,
+                    0,
+                    entry.Path,
+                    exception.what()
+                };
+            }
+        }
+
         DeserializeResult result;
 
         for (const Detail::PendingValue& entry : pending)
