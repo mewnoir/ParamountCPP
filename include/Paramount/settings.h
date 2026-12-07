@@ -190,7 +190,7 @@ namespace Paramount
         SettingBase(SettingBase&& other)
             : Node(nullptr, other.GetName(), NodeKind::Setting)
         {
-            SetSerializationName(other.GetSerializationName());
+            m_SerializationName = other.m_SerializationName;
         }
 
         SettingBase& operator=(SettingBase&&) = delete;
@@ -264,7 +264,7 @@ namespace Paramount
 
         bool Set(T value)
         {
-            return SetValueImpl(std::move(value), true);
+            return SetValueImpl(std::move(value));
         }
 
         Setting& operator=(T value)
@@ -511,15 +511,12 @@ namespace Paramount
         }
 
     private:
-        bool SetValueImpl(T value, bool validate)
+        bool SetValueImpl(T value)
         {
-            if (validate)
-            {
-                const auto validator = m_Validator;
+            const auto validator = m_Validator;
 
-                if (validator && !validator(value))
-                    return false;
-            }
+            if (validator && !validator(value))
+                return false;
 
             if constexpr (Detail::EqualityComparable<T>)
             {
