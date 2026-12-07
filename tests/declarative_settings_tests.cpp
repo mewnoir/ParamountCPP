@@ -207,6 +207,28 @@ int main()
     first.Window.Height.Apply();
     assert(applyCallbackCount == 2);
 
+    int callbackMutationCount = 0;
+    first.Window.Height.ClearOnChanged();
+    first.Window.Height.OnChanged(
+        [&first, &callbackMutationCount](const int&, const int&)
+        {
+            ++callbackMutationCount;
+            first.Window.Height.ClearOnChanged();
+            first.Window.Height.OnChanged(
+                [&callbackMutationCount](const int&, const int&)
+                {
+                    callbackMutationCount += 10;
+                }
+            );
+        }
+    );
+
+    first.Window.Height.Set(723);
+    assert(callbackMutationCount == 1);
+
+    first.Window.Height.Set(724);
+    assert(callbackMutationCount == 11);
+
     first.Window.Width = 2560;
     assert(first.Window.Width.Get() == 2560);
     assert(first.Window.Width.IsModified());
