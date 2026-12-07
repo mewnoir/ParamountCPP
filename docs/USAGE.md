@@ -69,7 +69,7 @@ settings.EnableLogging = false;
 const int width = settings.Window.Width.Get();
 ```
 
-A second `ApplicationSettings` object has independent values and callbacks. Settings objects are intentionally non-copyable and non-movable while their metadata tree uses references to declared subobjects.
+A second `ApplicationSettings` object has independent values and callbacks. Settings objects are intentionally non-copyable and non-movable while their metadata tree uses references to declared subobjects. Individual settings can be moved, but moving one out of its category removes its parent relationship when that category is destroyed.
 
 ## Callbacks
 
