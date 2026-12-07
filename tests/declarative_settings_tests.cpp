@@ -1,0 +1,90 @@
+#include <Paramount/paramount.h>
+
+#include <cassert>
+#include <string>
+
+enum class Quality
+{
+    Low,
+    Medium,
+    High
+};
+
+class ApplicationSettings : public Paramount::Settings
+{
+public:
+    PARAMOUNT_SETTING(int, WindowWidth, 1280)
+        .OnChanged(
+            [this](const int& previous, const int& current)
+            {
+                LastWidthChange = current - previous;
+            }
+        );
+
+    PARAMOUNT_SETTING(bool, VSync, true)
+        .Validate(
+            [](bool value)
+            {
+                return value || true;
+            }
+        );
+
+    PARAMOUNT_CATEGORY(Window,
+    {
+        PARAMOUNT_SETTING(int, Width, 1280);
+        PARAMOUNT_SETTING(int, Height, 720);
+
+        PARAMOUNT_CATEGORY(Advanced,
+        {
+            PARAMOUNT_SETTING(float, Scale, 1.0f);
+        });
+    });
+
+    PARAMOUNT_CATEGORY(Graphics,
+    {
+        PARAMOUNT_SETTING(Quality, QualityLevel, Quality::High);
+        PARAMOUNT_SETTING(double, Exposure, 1.0);
+    });
+
+    int LastWidthChange = 0;
+};
+
+int main()
+{
+    ApplicationSettings first;
+    ApplicationSettings second;
+
+    assert(first.WindowWidth.Get() == 1280);
+    assert(first.Window.Width.Get() == 1280);
+    assert(first.Window.Advanced.Scale.Get() == 1.0f);
+    assert(first.Graphics.QualityLevel.Get() == Quality::High);
+    assert(first.VSync.Get());
+
+    first.WindowWidth.Set(1920);
+    assert(first.WindowWidth.Get() == 1920);
+    assert(first.LastWidthChange == 640);
+    assert(second.WindowWidth.Get() == 1280);
+
+    first.Window.Width = 2560;
+    assert(first.Window.Width.Get() == 2560);
+    assert(first.Window.Width.IsModified());
+    assert(first.Window.Width.IsDirty());
+
+    first.Window.Width.MarkSaved();
+    assert(!first.Window.Width.IsDirty());
+
+    first.Window.Width.Reset();
+    assert(first.Window.Width.Get() == 1280);
+    assert(!first.Window.Width.IsModified());
+
+    Paramount::SettingBase* width = Paramount::FindSetting(first, "Window.Width");
+    assert(width != nullptr);
+    assert(width->GetValueType() == typeid(int));
+    assert(std::any_cast<int>(width->GetValue()) == 1280);
+
+    assert(Paramount::FindSetting(first, "Graphics.Exposure") != nullptr);
+    assert(Paramount::FindSetting(first, "Window.Advanced.Scale") != nullptr);
+    assert(Paramount::FindSetting(first, "Window.Missing") == nullptr);
+
+    return 0;
+}
