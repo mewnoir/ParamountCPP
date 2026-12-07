@@ -77,6 +77,22 @@ int main()
 
     assert(emptyCallbackRejected);
 
+    bool emptyRvalueCallbackRejected = false;
+
+    try
+    {
+        Paramount::Setting<int> temporary{ nullptr, "Temporary", 0 };
+        std::move(temporary).OnApply(
+            Paramount::Setting<int>::ApplyCallback{}
+        );
+    }
+    catch (const std::invalid_argument&)
+    {
+        emptyRvalueCallbackRejected = true;
+    }
+
+    assert(emptyRvalueCallbackRejected);
+
     bool rejectedAssignment = false;
 
     try
