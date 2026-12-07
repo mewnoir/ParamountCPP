@@ -14,12 +14,7 @@ class ApplicationSettings : public Paramount::Settings
 {
 public:
     PARAMOUNT_SETTING(int, WindowWidth, 1280)
-        .OnChanged(
-            [this](const int& previous, const int& current)
-            {
-                LastWidthChange = current - previous;
-            }
-        );
+        .OnChanged(this, &ApplicationSettings::HandleWidthChanged);
 
     PARAMOUNT_SETTING(bool, VSync, true)
         .Validate(
@@ -45,6 +40,11 @@ public:
         PARAMOUNT_SETTING(Quality, QualityLevel, Quality::High);
         PARAMOUNT_SETTING(double, Exposure, 1.0);
     });
+
+    void HandleWidthChanged(const int& previous, const int& current)
+    {
+        LastWidthChange = current - previous;
+    }
 
     int LastWidthChange = 0;
 };
