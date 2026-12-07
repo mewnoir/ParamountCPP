@@ -42,7 +42,9 @@ jobs:
           python -m pip install -r requirements-docs.txt
 
       - name: Generate C++ API reference
-        run: doxygen Doxyfile
+        run: |
+          mkdir -p build/doxygen
+          doxygen Doxyfile
 
       - name: Stage generated API reference
         run: |
