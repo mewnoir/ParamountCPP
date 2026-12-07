@@ -1,5 +1,10 @@
 # Getting Started
 
+!!! warning "The 0.1.0 preview is being superseded"
+    The current preview uses a string-identifier and Registry-centered API that is not the intended long-term interface. Do not adopt it for new projects. The replacement API is under development on the `redesign/declarative-settings-api` branch.
+
+The build and installation instructions below describe the existing preview implementation. They are retained temporarily for reference and will be updated after the replacement API has been implemented and validated.
+
 ## Requirements
 
 - A C++20-compatible compiler
