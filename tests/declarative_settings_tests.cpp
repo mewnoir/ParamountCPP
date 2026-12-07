@@ -1,6 +1,7 @@
 #include <Paramount/paramount.h>
 
 #include <cassert>
+#include <memory>
 #include <string>
 
 enum class Quality
@@ -132,6 +133,26 @@ int main()
     assert(Paramount::FindSetting(first, "Graphics.Exposure") != nullptr);
     assert(Paramount::FindSetting(first, "Window.Advanced.Scale") != nullptr);
     assert(Paramount::FindSetting(first, "Window.Missing") == nullptr);
+
+    std::unique_ptr<Paramount::Setting<int>> detachedRootSetting;
+    std::unique_ptr<Paramount::Setting<int>> detachedNestedSetting;
+
+    {
+        ApplicationSettings settings;
+
+        detachedRootSetting = std::make_unique<Paramount::Setting<int>>(
+            std::move(settings.WindowWidth)
+        );
+        detachedNestedSetting = std::make_unique<Paramount::Setting<int>>(
+            std::move(settings.Window.Width)
+        );
+    }
+
+    assert(detachedRootSetting->Get() == 1280);
+    assert(detachedNestedSetting->Get() == 1280);
+
+    detachedRootSetting.reset();
+    detachedNestedSetting.reset();
 
     return 0;
 }
