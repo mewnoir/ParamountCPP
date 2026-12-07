@@ -1,7 +1,7 @@
 # Getting Started
 
 !!! warning "Development preview"
-    The declarative API is under active development and is not ready for adoption. The previous 0.1.0 preview API is being superseded. No stable release is available.
+    The declarative API is under active development and is not ready for production adoption. It supersedes the previous 0.1.0 preview API. No stable release is available.
 
 ## Requirements
 
@@ -21,7 +21,7 @@ ctest --test-dir out/build -C Debug --output-on-failure
 Install the library to a local prefix when you want to consume it from another CMake project:
 
 ```powershell
-cmake --install out/build --prefix out/install
+cmake --install out/build --config Debug --prefix out/install
 ```
 
 The optional JSON adapter is disabled by default. To build and install it, install nlohmann/json first and configure with `-DPARAMOUNTCPP_BUILD_JSON_ADAPTER=ON`. See the [JSON Adapter guide](JSON_ADAPTER.md) for its dependency and package component.
