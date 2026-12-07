@@ -62,6 +62,21 @@ int main()
     assert(!first.VSync.Set(false));
     assert(first.VSync.Get());
 
+    bool emptyCallbackRejected = false;
+
+    try
+    {
+        first.WindowWidth.OnChanged(
+            Paramount::Setting<int>::ChangeCallback{}
+        );
+    }
+    catch (const std::invalid_argument&)
+    {
+        emptyCallbackRejected = true;
+    }
+
+    assert(emptyCallbackRejected);
+
     bool rejectedAssignment = false;
 
     try
