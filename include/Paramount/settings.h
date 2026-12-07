@@ -303,8 +303,8 @@ namespace Paramount
             const T value = m_Value;
             const auto callbacks = m_ApplyCallbacks;
 
-            for (const ApplyCallback& callback : callbacks)
-                callback(value);
+            for (const auto& callback : callbacks)
+                (*callback)(value);
         }
 
         template <typename F>
@@ -315,7 +315,9 @@ namespace Paramount
             if (!candidate)
                 throw std::invalid_argument{ "A change callback cannot be empty." };
 
-            m_ChangedCallbacks.emplace_back(std::move(candidate));
+            m_ChangedCallbacks.emplace_back(
+                std::make_shared<ChangeCallback>(std::move(candidate))
+            );
             return *this;
         }
 
@@ -364,7 +366,9 @@ namespace Paramount
             if (!candidate)
                 throw std::invalid_argument{ "An apply callback cannot be empty." };
 
-            m_ApplyCallbacks.emplace_back(std::move(candidate));
+            m_ApplyCallbacks.emplace_back(
+                std::make_shared<ApplyCallback>(std::move(candidate))
+            );
             return *this;
         }
 
@@ -530,8 +534,8 @@ namespace Paramount
             T current = value;
             m_Value = value;
 
-            for (const ChangeCallback& callback : callbacks)
-                callback(previous, current);
+            for (const auto& callback : callbacks)
+                (*callback)(previous, current);
 
             return true;
         }
@@ -540,8 +544,8 @@ namespace Paramount
         T m_Value;
         std::unique_ptr<T> m_SavedValue;
         Validator m_Validator;
-        std::vector<ChangeCallback> m_ChangedCallbacks;
-        std::vector<ApplyCallback> m_ApplyCallbacks;
+        std::vector<std::shared_ptr<ChangeCallback>> m_ChangedCallbacks;
+        std::vector<std::shared_ptr<ApplyCallback>> m_ApplyCallbacks;
     };
 
     class Settings : public Category
