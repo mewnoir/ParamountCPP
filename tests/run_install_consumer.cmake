@@ -6,7 +6,8 @@ if(NOT DEFINED ParamountCPPBuildDir
     OR NOT DEFINED ParamountCPPInstallBinDir
     OR NOT DEFINED ParamountCPPInstallLibDir
     OR NOT DEFINED ParamountCPPInstallDataDir
-    OR NOT DEFINED ParamountCPPCtestCommand)
+    OR NOT DEFINED ParamountCPPCtestCommand
+    OR NOT DEFINED ParamountCPPTestJsonAdapter)
     message(FATAL_ERROR "The install-consumer test is missing required configuration.")
 endif()
 
@@ -178,3 +179,108 @@ if(NOT test_result EQUAL 0)
 endif()
 
 message(STATUS "The installed-package consumer configured, built, and ran successfully.")
+
+if(ParamountCPPTestJsonAdapter)
+    set(json_consumer_build_dir "${ParamountCPPTestDir}/json-build")
+
+    set(json_configure_command
+        "${CMAKE_COMMAND}"
+        -S "${CMAKE_CURRENT_LIST_DIR}/install-consumer-json"
+        -B "${json_consumer_build_dir}"
+        -G "${ParamountCPPGenerator}"
+        "-DCMAKE_PREFIX_PATH=${install_dir}"
+        "-DCMAKE_CXX_COMPILER=${ParamountCPPCxxCompiler}"
+    )
+
+    if(DEFINED nlohmann_json_DIR
+        AND EXISTS "${nlohmann_json_DIR}/nlohmann_jsonConfig.cmake")
+        list(APPEND json_configure_command "-Dnlohmann_json_DIR=${nlohmann_json_DIR}")
+    elseif(DEFINED nlohmann_package_dir
+        AND EXISTS "${nlohmann_package_dir}/nlohmann_jsonConfig.cmake")
+        list(APPEND json_configure_command "-Dnlohmann_json_DIR=${nlohmann_package_dir}")
+    else()
+        message(FATAL_ERROR
+            "The JSON adapter consumer test could not locate the nlohmann/json CMake package."
+        )
+    endif()
+
+    if(DEFINED ParamountCPPGeneratorPlatform
+        AND NOT ParamountCPPGeneratorPlatform STREQUAL "")
+        list(APPEND json_configure_command -A "${ParamountCPPGeneratorPlatform}")
+    endif()
+
+    if(DEFINED ParamountCPPGeneratorToolset
+        AND NOT ParamountCPPGeneratorToolset STREQUAL "")
+        list(APPEND json_configure_command -T "${ParamountCPPGeneratorToolset}")
+    endif()
+
+    if(DEFINED ParamountCPPBuildType AND NOT ParamountCPPBuildType STREQUAL "")
+        list(APPEND json_configure_command "-DCMAKE_BUILD_TYPE=${ParamountCPPBuildType}")
+    endif()
+
+    execute_process(
+        COMMAND ${json_configure_command}
+        RESULT_VARIABLE json_configure_result
+        OUTPUT_VARIABLE json_configure_output
+        ERROR_VARIABLE json_configure_error
+    )
+
+    if(NOT json_configure_result EQUAL 0)
+        message(FATAL_ERROR
+            "Configuring the installed JSON adapter consumer failed.\n"
+            "${json_configure_output}\n"
+            "${json_configure_error}"
+        )
+    endif()
+
+    set(json_build_command
+        "${CMAKE_COMMAND}"
+        --build "${json_consumer_build_dir}"
+    )
+
+    if(DEFINED ParamountCPPBuildType AND NOT ParamountCPPBuildType STREQUAL "")
+        list(APPEND json_build_command --config "${ParamountCPPBuildType}")
+    endif()
+
+    execute_process(
+        COMMAND ${json_build_command}
+        RESULT_VARIABLE json_build_result
+        OUTPUT_VARIABLE json_build_output
+        ERROR_VARIABLE json_build_error
+    )
+
+    if(NOT json_build_result EQUAL 0)
+        message(FATAL_ERROR
+            "Building the installed JSON adapter consumer failed.\n"
+            "${json_build_output}\n"
+            "${json_build_error}"
+        )
+    endif()
+
+    set(json_test_command
+        "${ParamountCPPCtestCommand}"
+        --test-dir "${json_consumer_build_dir}"
+        --output-on-failure
+    )
+
+    if(DEFINED ParamountCPPBuildType AND NOT ParamountCPPBuildType STREQUAL "")
+        list(APPEND json_test_command -C "${ParamountCPPBuildType}")
+    endif()
+
+    execute_process(
+        COMMAND ${json_test_command}
+        RESULT_VARIABLE json_test_result
+        OUTPUT_VARIABLE json_test_output
+        ERROR_VARIABLE json_test_error
+    )
+
+    if(NOT json_test_result EQUAL 0)
+        message(FATAL_ERROR
+            "Running the installed JSON adapter consumer failed.\n"
+            "${json_test_output}\n"
+            "${json_test_error}"
+        )
+    endif()
+
+    message(STATUS "The installed JSON adapter consumer configured, built, and ran successfully.")
+endif()
