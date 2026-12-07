@@ -119,6 +119,7 @@ if(BUILD_TESTING)
             "-DParamountCPPGeneratorPlatform=${CMAKE_GENERATOR_PLATFORM}"
             "-DParamountCPPGeneratorToolset=${CMAKE_GENERATOR_TOOLSET}"
             "-DParamountCPPBuildType=${CMAKE_BUILD_TYPE}"
+            "-DParamountCPPTestJsonAdapter=${PARAMOUNTCPP_BUILD_JSON_ADAPTER}"
             "-DParamountCPPCxxCompiler=${CMAKE_CXX_COMPILER}"
             "-DParamountCPPInstallBinDir=${CMAKE_INSTALL_BINDIR}"
             "-DParamountCPPInstallLibDir=${CMAKE_INSTALL_LIBDIR}"
