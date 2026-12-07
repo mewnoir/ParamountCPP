@@ -273,7 +273,7 @@ namespace Paramount
         bool IsDirty() const
             requires Detail::EqualityComparable<T>
         {
-            return !(m_Value == *m_SavedValue);
+            return !m_SavedValue || !(m_Value == *m_SavedValue);
         }
 
         void MarkSaved()
