@@ -294,7 +294,12 @@ namespace Paramount
         template <typename F>
         Setting& OnChanged(F&& callback) &
         {
-            m_ChangedCallbacks.emplace_back(std::forward<F>(callback));
+            ChangeCallback candidate{ std::forward<F>(callback) };
+
+            if (!candidate)
+                throw std::invalid_argument{ "A change callback cannot be empty." };
+
+            m_ChangedCallbacks.emplace_back(std::move(candidate));
             return *this;
         }
 
@@ -338,7 +343,12 @@ namespace Paramount
         template <typename F>
         Setting& OnApply(F&& callback) &
         {
-            m_ApplyCallbacks.emplace_back(std::forward<F>(callback));
+            ApplyCallback candidate{ std::forward<F>(callback) };
+
+            if (!candidate)
+                throw std::invalid_argument{ "An apply callback cannot be empty." };
+
+            m_ApplyCallbacks.emplace_back(std::move(candidate));
             return *this;
         }
 
