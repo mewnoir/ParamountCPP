@@ -239,11 +239,11 @@ namespace Paramount
                     return true;
             }
 
+            const auto callbacks = m_ChangedCallbacks;
+
             T previous = m_Value;
             T current = value;
             m_Value = value;
-
-            const auto callbacks = m_ChangedCallbacks;
 
             for (const ChangeCallback& callback : callbacks)
                 callback(previous, current);
@@ -306,7 +306,7 @@ namespace Paramount
         template <typename F>
         Setting&& OnChanged(F&& callback) &&
         {
-            m_ChangedCallbacks.emplace_back(std::forward<F>(callback));
+            static_cast<Setting&>(*this).OnChanged(std::forward<F>(callback));
             return std::move(*this);
         }
 
@@ -355,7 +355,7 @@ namespace Paramount
         template <typename F>
         Setting&& OnApply(F&& callback) &&
         {
-            m_ApplyCallbacks.emplace_back(std::forward<F>(callback));
+            static_cast<Setting&>(*this).OnApply(std::forward<F>(callback));
             return std::move(*this);
         }
 
