@@ -165,6 +165,7 @@ namespace Paramount
         SettingBase& operator=(SettingBase&&) = delete;
 
         virtual std::any GetValue() const = 0;
+        virtual bool CanSetValue(const std::any& value) const = 0;
         virtual bool SetValue(const std::any& value) = 0;
         virtual const std::type_info& GetValueType() const noexcept = 0;
     };
@@ -460,6 +461,16 @@ namespace Paramount
         std::any GetValue() const override
         {
             return m_Value;
+        }
+
+        bool CanSetValue(const std::any& value) const override
+        {
+            const T* typedValue = std::any_cast<T>(&value);
+
+            if (!typedValue)
+                return false;
+
+            return !m_Validator || m_Validator(*typedValue);
         }
 
         bool SetValue(const std::any& value) override
