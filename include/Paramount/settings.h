@@ -32,7 +32,7 @@ namespace Paramount
         Node& operator=(Node&&) = delete;
 
         Node(Node&& other) noexcept;
-        virtual ~Node();
+        ~Node();
 
         const std::string& GetName() const noexcept
         {
@@ -52,14 +52,22 @@ namespace Paramount
             m_SerializationName = std::move(name);
         }
 
-        virtual NodeKind GetKind() const noexcept = 0;
+        NodeKind GetKind() const noexcept
+        {
+            return m_Kind;
+        }
 
     protected:
-        Node(Category* parent, std::string_view name);
+        Node(
+            Category* parent,
+            std::string_view name,
+            NodeKind kind = NodeKind::Category
+        );
 
         Category* m_Parent = nullptr;
         std::string m_Name;
         std::string m_SerializationName;
+        NodeKind m_Kind = NodeKind::Category;
     };
 
     class Category : public Node
@@ -71,11 +79,6 @@ namespace Paramount
         Category& operator=(const Category&) = delete;
         Category(Category&&) = delete;
         Category& operator=(Category&&) = delete;
-
-        NodeKind GetKind() const noexcept override
-        {
-            return NodeKind::Category;
-        }
 
         const std::vector<Node*>& GetChildren() const noexcept
         {
@@ -104,7 +107,8 @@ namespace Paramount
     inline Node::Node(Node&& other) noexcept
         : m_Parent(other.m_Parent),
           m_Name(std::move(other.m_Name)),
-          m_SerializationName(std::move(other.m_SerializationName))
+          m_SerializationName(std::move(other.m_SerializationName)),
+          m_Kind(other.m_Kind)
     {
         if (m_Parent)
             m_Parent->Replace(&other, this);
@@ -119,7 +123,7 @@ namespace Paramount
     }
 
     inline Category::Category(Category* parent, std::string_view name)
-        : Node(parent, name)
+        : Node(parent, name, NodeKind::Category)
     {
     }
 
@@ -147,17 +151,15 @@ namespace Paramount
     class SettingBase : public Node
     {
     public:
-        using Node::Node;
+        SettingBase(Category* parent, std::string_view name)
+            : Node(parent, name, NodeKind::Setting)
+        {
+        }
 
         SettingBase(const SettingBase&) = delete;
         SettingBase& operator=(const SettingBase&) = delete;
         SettingBase(SettingBase&&) noexcept = default;
         SettingBase& operator=(SettingBase&&) = delete;
-
-        NodeKind GetKind() const noexcept override
-        {
-            return NodeKind::Setting;
-        }
 
         virtual std::any GetValue() const = 0;
         virtual bool SetValue(const std::any& value) = 0;
