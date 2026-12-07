@@ -198,7 +198,6 @@ namespace Paramount
         virtual std::any GetValue() const = 0;
         virtual bool CanSetValue(const std::any& value) const = 0;
         virtual bool SetValue(const std::any& value) = 0;
-        virtual bool SetValidatedValue(const std::any& value) = 0;
         virtual const std::type_info& GetValueType() const noexcept = 0;
 
     protected:
@@ -504,12 +503,6 @@ namespace Paramount
         {
             const T* typedValue = std::any_cast<T>(&value);
             return typedValue && Set(*typedValue);
-        }
-
-        bool SetValidatedValue(const std::any& value) override
-        {
-            const T* typedValue = std::any_cast<T>(&value);
-            return typedValue && SetValueImpl(*typedValue, false);
         }
 
         const std::type_info& GetValueType() const noexcept override
