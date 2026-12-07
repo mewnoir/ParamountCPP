@@ -68,13 +68,13 @@ settings.Graphics.Quality.Set(GraphicsQuality::High);
 
 Categories are optional. A settings type may contain only root settings, only categories, or a mixture of both. Categories may contain settings and nested categories.
 
-The macro syntax is a proposed public interface and must be validated against supported compilers before it is frozen. C++20 does not provide standard reflection for arbitrary class members. The declaration macros must therefore generate the member and its metadata registration together.
+The declaration macros generate the member and its metadata registration together. This is generated metadata, not general-purpose reflection: C++20 does not provide standard reflection for arbitrary class members. The current macro declarations are covered by the project's compiler test matrix.
 
 ## 4. Ownership and Lifetime
 
 A `Settings` object owns its metadata tree. Categories and settings are ordinary subobjects declared by the consumer. Metadata nodes register with their parent during construction and unregister during destruction.
 
-The initial design should make settings objects non-copyable and non-movable. This avoids silently invalidating parent-child metadata references and callback captures. If move support is later required, it must be implemented and tested as an explicit operation that safely rebinds the complete metadata tree.
+Settings objects and categories are non-copyable and non-movable. Individual settings can be moved; the metadata parent relationship transfers only after the destination setting has been fully constructed. If construction fails, the original setting remains registered with its parent. A moved setting that outlives its former category is detached when that category is destroyed.
 
 Settings and categories must not outlive their parent settings object. No global singleton or external registration token is required.
 
@@ -104,7 +104,7 @@ The typed API is primary:
 - `MarkSaved()` advances the saved baseline after successful persistence.
 - `Apply()` invokes apply callbacks without changing the stored value.
 
-The precise exception-safety and callback reentrancy contract must be documented and tested. A rejected value must not modify the stored value. Change callbacks run only when the accepted value actually changes. Apply callbacks run only when explicitly requested.
+A rejected value must not modify the stored value. Change callbacks run only when the accepted value actually changes. Apply callbacks run only when explicitly requested. Callback dispatch uses a stable snapshot and preserves the state of registered callable objects.
 
 ## 6. Callback API
 
@@ -137,6 +137,8 @@ Callback semantics:
 - `OnChanged(previous, current)`: called after an accepted value change.
 - `OnApply(value)`: called when the setting is explicitly applied.
 - `Validate(value)`: rejects or accepts a candidate before mutation.
+
+Callback lists are snapshotted before dispatch. The snapshot retains shared callback objects, so callbacks may register or clear callbacks during dispatch without invalidating the active iteration, and mutable callable state persists between invocations. If a change callback throws, the accepted value remains stored, the exception propagates, and remaining callbacks in that dispatch are skipped. Validators should be deterministic and free of side effects.
 
 An additional reset callback is not needed initially because reset uses the normal mutation path and therefore triggers change notification when the value changes.
 
