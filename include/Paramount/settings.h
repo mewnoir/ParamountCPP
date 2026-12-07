@@ -372,5 +372,6 @@ namespace Paramount
 #define PARAMOUNT_CATEGORY(Name, ...) \
     struct Name : ::Paramount::Category \
     { \
+        using ::Paramount::Category::Category; \
         __VA_ARGS__ \
     } Name{this, #Name}
