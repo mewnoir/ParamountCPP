@@ -1,0 +1,376 @@
+#pragma once
+
+#include <algorithm>
+#include <any>
+#include <concepts>
+#include <functional>
+#include <optional>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <vector>
+
+namespace Paramount
+{
+    class Category;
+
+    enum class NodeKind
+    {
+        Category,
+        Setting
+    };
+
+    class Node
+    {
+    public:
+        Node(const Node&) = delete;
+        Node& operator=(const Node&) = delete;
+        Node& operator=(Node&&) = delete;
+
+        Node(Node&& other) noexcept;
+        virtual ~Node();
+
+        const std::string& GetName() const noexcept
+        {
+            return m_Name;
+        }
+
+        virtual NodeKind GetKind() const noexcept = 0;
+
+    protected:
+        Node(Category* parent, std::string_view name);
+
+        Category* m_Parent = nullptr;
+        std::string m_Name;
+    };
+
+    class Category : public Node
+    {
+    public:
+        explicit Category(Category* parent = nullptr, std::string_view name = {});
+
+        Category(const Category&) = delete;
+        Category& operator=(const Category&) = delete;
+        Category(Category&&) = delete;
+        Category& operator=(Category&&) = delete;
+
+        NodeKind GetKind() const noexcept override
+        {
+            return NodeKind::Category;
+        }
+
+        const std::vector<Node*>& GetChildren() const noexcept
+        {
+            return m_Children;
+        }
+
+    private:
+        friend class Node;
+
+        void Add(Node* node);
+        void Replace(Node* previous, Node* current) noexcept;
+        void Remove(Node* node) noexcept;
+
+        std::vector<Node*> m_Children;
+    };
+
+    inline Node::Node(Category* parent, std::string_view name)
+        : m_Parent(parent),
+          m_Name(name)
+    {
+        if (m_Parent)
+            m_Parent->Add(this);
+    }
+
+    inline Node::Node(Node&& other) noexcept
+        : m_Parent(other.m_Parent),
+          m_Name(std::move(other.m_Name))
+    {
+        if (m_Parent)
+            m_Parent->Replace(&other, this);
+
+        other.m_Parent = nullptr;
+    }
+
+    inline Node::~Node()
+    {
+        if (m_Parent)
+            m_Parent->Remove(this);
+    }
+
+    inline Category::Category(Category* parent, std::string_view name)
+        : Node(parent, name)
+    {
+    }
+
+    inline void Category::Add(Node* node)
+    {
+        m_Children.push_back(node);
+    }
+
+    inline void Category::Replace(Node* previous, Node* current) noexcept
+    {
+        const auto iterator = std::find(m_Children.begin(), m_Children.end(), previous);
+
+        if (iterator != m_Children.end())
+            *iterator = current;
+    }
+
+    inline void Category::Remove(Node* node) noexcept
+    {
+        const auto iterator = std::find(m_Children.begin(), m_Children.end(), node);
+
+        if (iterator != m_Children.end())
+            m_Children.erase(iterator);
+    }
+
+    class SettingBase : public Node
+    {
+    public:
+        using Node::Node;
+
+        SettingBase(const SettingBase&) = delete;
+        SettingBase& operator=(const SettingBase&) = delete;
+        SettingBase(SettingBase&&) noexcept = default;
+        SettingBase& operator=(SettingBase&&) = delete;
+
+        NodeKind GetKind() const noexcept override
+        {
+            return NodeKind::Setting;
+        }
+
+        virtual std::any GetValue() const = 0;
+        virtual bool SetValue(const std::any& value) = 0;
+        virtual const std::type_info& GetValueType() const noexcept = 0;
+    };
+
+    namespace Detail
+    {
+        template <typename T>
+        concept EqualityComparable = requires(const T& left, const T& right)
+        {
+            { left == right } -> std::convertible_to<bool>;
+        };
+    }
+
+    template <typename T>
+    class Setting final : public SettingBase
+    {
+        static_assert(std::is_copy_constructible_v<T>, "Setting values must be copy constructible.");
+        static_assert(std::is_copy_assignable_v<T>, "Setting values must be copy assignable.");
+
+    public:
+        using ValueType = T;
+        using ChangeCallback = std::function<void(const T&, const T&)>;
+        using ApplyCallback = std::function<void(const T&)>;
+        using Validator = std::function<bool(const T&)>;
+
+        Setting(Category* parent, std::string_view name, T defaultValue)
+            : SettingBase(parent, name),
+              m_DefaultValue(std::move(defaultValue)),
+              m_Value(m_DefaultValue),
+              m_SavedValue(m_DefaultValue)
+        {
+        }
+
+        Setting(Setting&& other) noexcept(
+            std::is_nothrow_move_constructible_v<T>
+            && std::is_nothrow_move_assignable_v<T>
+        )
+            : SettingBase(std::move(other)),
+              m_DefaultValue(std::move(other.m_DefaultValue)),
+              m_Value(std::move(other.m_Value)),
+              m_SavedValue(std::move(other.m_SavedValue)),
+              m_Validator(std::move(other.m_Validator)),
+              m_ChangedCallbacks(std::move(other.m_ChangedCallbacks)),
+              m_ApplyCallbacks(std::move(other.m_ApplyCallbacks))
+        {
+        }
+
+        Setting(const Setting&) = delete;
+        Setting& operator=(const Setting&) = delete;
+        Setting& operator=(Setting&&) = delete;
+
+        const T& Get() const noexcept
+        {
+            return m_Value;
+        }
+
+        const T& GetDefault() const noexcept
+        {
+            return m_DefaultValue;
+        }
+
+        bool Set(T value)
+        {
+            if (m_Validator && !m_Validator(value))
+                return false;
+
+            if constexpr (Detail::EqualityComparable<T>)
+            {
+                if (m_Value == value)
+                    return true;
+            }
+
+            T previous = m_Value;
+            m_Value = std::move(value);
+
+            for (const ChangeCallback& callback : m_ChangedCallbacks)
+                callback(previous, m_Value);
+
+            return true;
+        }
+
+        Setting& operator=(T value)
+        {
+            Set(std::move(value));
+            return *this;
+        }
+
+        void Reset()
+        {
+            Set(m_DefaultValue);
+        }
+
+        bool IsModified() const
+            requires Detail::EqualityComparable<T>
+        {
+            return !(m_Value == m_DefaultValue);
+        }
+
+        bool IsDirty() const
+            requires Detail::EqualityComparable<T>
+        {
+            return !(m_Value == m_SavedValue);
+        }
+
+        void MarkSaved()
+        {
+            m_SavedValue = m_Value;
+        }
+
+        void Apply() const
+        {
+            for (const ApplyCallback& callback : m_ApplyCallbacks)
+                callback(m_Value);
+        }
+
+        template <typename F>
+        Setting& OnChanged(F&& callback) &
+        {
+            m_ChangedCallbacks.emplace_back(std::forward<F>(callback));
+            return *this;
+        }
+
+        template <typename F>
+        Setting&& OnChanged(F&& callback) &&
+        {
+            m_ChangedCallbacks.emplace_back(std::forward<F>(callback));
+            return std::move(*this);
+        }
+
+        template <typename F>
+        Setting& OnApply(F&& callback) &
+        {
+            m_ApplyCallbacks.emplace_back(std::forward<F>(callback));
+            return *this;
+        }
+
+        template <typename F>
+        Setting&& OnApply(F&& callback) &&
+        {
+            m_ApplyCallbacks.emplace_back(std::forward<F>(callback));
+            return std::move(*this);
+        }
+
+        template <typename F>
+        Setting& Validate(F&& validator) &
+        {
+            m_Validator = std::forward<F>(validator);
+            return *this;
+        }
+
+        template <typename F>
+        Setting&& Validate(F&& validator) &&
+        {
+            m_Validator = std::forward<F>(validator);
+            return std::move(*this);
+        }
+
+        std::any GetValue() const override
+        {
+            return m_Value;
+        }
+
+        bool SetValue(const std::any& value) override
+        {
+            const T* typedValue = std::any_cast<T>(&value);
+            return typedValue && Set(*typedValue);
+        }
+
+        const std::type_info& GetValueType() const noexcept override
+        {
+            return typeid(T);
+        }
+
+    private:
+        T m_DefaultValue;
+        T m_Value;
+        T m_SavedValue;
+        Validator m_Validator;
+        std::vector<ChangeCallback> m_ChangedCallbacks;
+        std::vector<ApplyCallback> m_ApplyCallbacks;
+    };
+
+    class Settings : public Category
+    {
+    public:
+        Settings()
+            : Category(nullptr, {})
+        {
+        }
+
+        Settings(const Settings&) = delete;
+        Settings& operator=(const Settings&) = delete;
+        Settings(Settings&&) = delete;
+        Settings& operator=(Settings&&) = delete;
+    };
+
+    inline SettingBase* FindSetting(Category& category, std::string_view path)
+    {
+        const std::size_t separator = path.find('.');
+        const std::string_view segment = path.substr(0, separator);
+
+        for (Node* node : category.GetChildren())
+        {
+            if (node->GetName() != segment)
+                continue;
+
+            if (separator == std::string_view::npos)
+                return node->GetKind() == NodeKind::Setting
+                    ? static_cast<SettingBase*>(node)
+                    : nullptr;
+
+            if (node->GetKind() != NodeKind::Category)
+                return nullptr;
+
+            return FindSetting(
+                static_cast<Category&>(*node),
+                path.substr(separator + 1)
+            );
+        }
+
+        return nullptr;
+    }
+}
+
+#define PARAMOUNT_SETTING(Type, Name, DefaultValue) \
+    ::Paramount::Setting<Type> Name = ::Paramount::Setting<Type>{this, #Name, DefaultValue}
+
+#define PARAMOUNT_CATEGORY(Name, ...) \
+    struct Name : ::Paramount::Category \
+    { \
+        __VA_ARGS__ \
+    } Name{this, #Name}
