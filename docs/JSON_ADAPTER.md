@@ -4,12 +4,12 @@ The optional JSON adapter uses [nlohmann/json](https://github.com/nlohmann/json)
 
 ## Enable the adapter
 
-Install nlohmann/json and enable the adapter when configuring ParamountCPP:
+Install nlohmann/json 3.11 or newer and enable the adapter when configuring ParamountCPP:
 
 ```powershell
 cmake -S . -B out/build/json -DCMAKE_BUILD_TYPE=Debug -DPARAMOUNTCPP_BUILD_JSON_ADAPTER=ON
-cmake --build out/build/json
-ctest --test-dir out/build/json --output-on-failure
+cmake --build out/build/json --config Debug
+ctest --test-dir out/build/json -C Debug --output-on-failure
 ```
 
 The adapter exports the optional `Paramount::Json` target:
@@ -32,7 +32,7 @@ Include the adapter separately:
 
 ## Built-in converters
 
-The codec registry includes converters for booleans, integral types, floating-point types, and strings.
+The codec registry includes converters for booleans, character types, signed and unsigned integral types, floating-point types, and `std::string`.
 
 ## Enum mappings
 
@@ -89,7 +89,7 @@ codecs.Register<Color>(
 );
 ```
 
-Types supported by nlohmann/json can also use `RegisterDefault<T>()`. A custom converter takes precedence for the exact C++ type.
+Types already supported by nlohmann/json can use `RegisterDefault<T>()`. A custom converter registered for an exact C++ type replaces its existing codec.
 
 ## Serialize and deserialize
 
@@ -110,7 +110,9 @@ if (!result.Succeeded())
 
 The document contains a format version and a nested `settings` object. Root-level settings are stored directly in that object. Categories become nested JSON objects. A setting's serialization name defaults to its C++ member name and can be overridden with `.Named("stable_name")`.
 
-Deserialization decodes the complete document and validates every decoded value before applying any setting. Each decoded value is checked during preflight and checked again by the setting when it is applied. This preserves the setting's normal validation guarantees even if callbacks change other settings' validators during application. A decoding or preflight validation failure therefore leaves all setting values unchanged. Once application begins, change callbacks run normally; if a callback throws, values already applied are not rolled back because callback side effects cannot be made transactional. File I/O and saved-state marking remain the application's responsibility. Validators should be deterministic and free of side effects because they can be evaluated more than once during deserialization.
+The adapter converts settings to and from an in-memory JSON value. It does not open files or choose a storage location. The application owns file I/O and should call `MarkSaved()` only after the serialized data has been successfully persisted. After a successful restore, the application can also call `MarkSaved()` if the restored values represent the new saved baseline.
+
+Deserialization decodes the complete document and validates every decoded value before applying any setting. Each decoded value is checked during preflight and checked again by the setting when it is applied. This preserves the setting's normal validation guarantees even if callbacks change other settings' validators during application. A decoding or preflight validation failure therefore leaves all setting values unchanged. Once application begins, change callbacks run normally; if a callback throws, values already applied are not rolled back because callback side effects cannot be made transactional. Validators should be deterministic and free of side effects because they can be evaluated more than once during deserialization.
 
 ## Serialization name uniqueness
 
