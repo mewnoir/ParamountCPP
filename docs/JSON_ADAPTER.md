@@ -1,16 +1,113 @@
 # JSON Adapter
 
-The previous preview JSON adapter serialized a Registry keyed by string identifiers. That implementation has been removed from the declarative redesign because it does not match the new settings metadata tree.
+The optional JSON adapter uses [nlohmann/json](https://github.com/nlohmann/json). The core library does not include JSON headers or depend on JSON types.
 
-The replacement adapter is being designed around:
+## Enable the adapter
 
-- Nested JSON objects that follow declared categories.
-- Root-level settings stored directly in the document root.
-- Built-in converters for booleans, integral types, floating-point types, and strings.
-- Explicit enum name mappings, with numeric enum encoding available only when requested.
-- User-defined converters for application-specific types.
-- Document versioning and explicit handling of unknown or invalid values.
+Install nlohmann/json and enable the adapter when configuring ParamountCPP:
 
-The adapter will remain optional and will use [nlohmann/json](https://github.com/nlohmann/json). The core library will not include JSON headers or depend on JSON types.
+```powershell
+cmake -S . -B out/build/json -DCMAKE_BUILD_TYPE=Debug -DPARAMOUNTCPP_BUILD_JSON_ADAPTER=ON
+cmake --build out/build/json
+ctest --test-dir out/build/json --output-on-failure
+```
 
-The adapter is not available in this development revision yet. Do not use the old preview examples or package options; they refer to the superseded Registry API.
+The adapter exports the optional `Paramount::Json` target:
+
+```cmake
+find_package(ParamountCPP CONFIG REQUIRED COMPONENTS Json)
+
+target_link_libraries(
+    MyApplication
+    PRIVATE
+        Paramount::Json
+)
+```
+
+Include the adapter separately:
+
+```cpp
+#include <Paramount/adapters/json.h>
+```
+
+## Built-in converters
+
+The codec registry includes converters for booleans, integral types, floating-point types, and strings.
+
+## Enum mappings
+
+Enums should normally be serialized by stable names rather than their underlying numeric values:
+
+```cpp
+enum class Quality
+{
+    Low,
+    Medium,
+    High
+};
+
+Paramount::Adapters::Json::CodecRegistry codecs;
+
+codecs.RegisterEnum<Quality>({
+    { Quality::Low, "Low" },
+    { Quality::Medium, "Medium" },
+    { Quality::High, "High" }
+});
+```
+
+An unknown enum name is rejected during deserialization. An enum value without a registered name is rejected during serialization.
+
+## Custom converters
+
+Register an encoder and decoder for an application-defined type:
+
+```cpp
+struct Color
+{
+    int Red = 0;
+    int Green = 0;
+    int Blue = 0;
+};
+
+codecs.Register<Color>(
+    [](const Color& color)
+    {
+        return nlohmann::json{
+            { "red", color.Red },
+            { "green", color.Green },
+            { "blue", color.Blue }
+        };
+    },
+    [](const nlohmann::json& value)
+    {
+        return Color{
+            value.at("red").get<int>(),
+            value.at("green").get<int>(),
+            value.at("blue").get<int>()
+        };
+    }
+);
+```
+
+Types supported by nlohmann/json can also use `RegisterDefault<T>()`. A custom converter takes precedence for the exact C++ type.
+
+## Serialize and deserialize
+
+```cpp
+ApplicationSettings settings;
+Paramount::Adapters::Json::CodecRegistry codecs;
+
+// Register enum and custom-type converters before serialization.
+
+const auto document = Paramount::Adapters::Json::Serialize(settings, codecs);
+const auto result = Paramount::Adapters::Json::Deserialize(settings, document, codecs);
+
+if (!result.Succeeded())
+{
+    // Handle the reported status, path, and message.
+}
+```
+
+The document contains a format version and a nested `settings` object. Root-level settings are stored directly in that object. Categories become nested JSON objects. A setting's serialization name defaults to its C++ member name and can be overridden with `.Named("stable_name")`.
+
+Deserialization decodes the complete document before applying values. If a validator rejects a value or a callback throws during application, earlier settings may already have been restored. File I/O and saved-state marking remain the application's responsibility.
