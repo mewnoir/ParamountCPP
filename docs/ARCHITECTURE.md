@@ -4,9 +4,9 @@
 
 ParamountCPP is a C++20 library for declaring, managing, applying, and serializing application settings through ordinary, strongly typed C++ members.
 
-The public API must prioritize direct member access. String identifiers are optional metadata for serialization, diagnostics, and dynamic tools; they are never required to declare, read, or update a setting.
+The public API prioritizes direct member access. String names are metadata for serialization, diagnostics, and dynamic tools; they are not required to declare, read, or update a setting.
 
-The existing Registry-centered preview API is superseded by this design.
+The Registry-centered 0.1.0 preview API is superseded by this design.
 
 ## 2. Public API Goals
 
@@ -17,15 +17,14 @@ The existing Registry-centered preview API is superseded by this design.
 - Allow root settings and categories to coexist.
 - Preserve the declared C++ value type.
 - Declare callbacks inline with lambdas or pass existing callable functions.
-- Allow callbacks and validators to be added or removed after construction.
+- Allow callbacks and validators to be added or cleared after construction.
 - Keep serialization independent from the core library.
-- Support built-in types, enums, standard containers where a converter exists, and user-defined types through converters.
 - Give each settings object independent values and callback state.
 - Avoid mandatory registration, string lookup, global registries, and third-party dependencies.
 
 ## 3. Declarative Model
 
-The intended declaration shape is:
+The declaration shape is:
 
 ```cpp
 enum class GraphicsQuality
@@ -68,7 +67,7 @@ settings.Graphics.Quality.Set(GraphicsQuality::High);
 
 Categories are optional. A settings type may contain only root settings, only categories, or a mixture of both. Categories may contain settings and nested categories.
 
-The declaration macros generate the member and its metadata registration together. This is generated metadata, not general-purpose reflection: C++20 does not provide standard reflection for arbitrary class members. The current macro declarations are covered by the project's compiler test matrix.
+The declaration macros generate the member and its metadata registration together. This is generated metadata, not general-purpose reflection: C++20 does not provide standard reflection for arbitrary class members.
 
 ## 4. Ownership and Lifetime
 
@@ -78,7 +77,7 @@ Settings objects and categories are non-copyable and non-movable. Individual set
 
 Settings and categories must not outlive their parent settings object. No global singleton or external registration token is required.
 
-Callbacks that capture external objects remain subject to normal C++ lifetime rules. A callback capturing `this` must not be invoked after the captured object is destroyed. The library should provide callback removal and clear lifetime documentation rather than imply ownership of captured objects.
+Callbacks that capture external objects remain subject to normal C++ lifetime rules. A callback capturing `this` must not be invoked after the captured object is destroyed. Callback lists can be cleared, but the library does not own or extend the lifetime of captured objects.
 
 ## 5. Setting Runtime
 
@@ -97,20 +96,20 @@ The typed API is primary:
 
 - `Get()` returns the current value.
 - `Set(value)` validates and updates the value.
-- Assignment may forward to `Set(value)`.
+- Assignment forwards to `Set(value)` and throws `std::invalid_argument` when validation rejects the value.
 - `Reset()` restores the default through the normal mutation path.
 - `IsModified()` compares current and default values when equality is available.
 - `IsDirty()` compares current and saved values when equality is available.
-- `MarkSaved()` advances the saved baseline after successful persistence.
+- `MarkSaved()` advances the saved baseline.
 - `Apply()` invokes apply callbacks without changing the stored value.
 
-A rejected value must not modify the stored value. Change callbacks run only when the accepted value actually changes. Apply callbacks run only when explicitly requested. Callback dispatch uses a stable snapshot and preserves the state of registered callable objects.
+A rejected value does not modify the stored value. Change callbacks run only when the accepted value actually changes. Apply callbacks run only when explicitly requested. Callback dispatch uses a stable snapshot and preserves the state of registered callable objects.
+
+The core requires setting value types to be copy constructible and copy assignable. Equality-based state queries are available only when the value type supports equality comparison.
 
 ## 6. Callback API
 
-The same callback mechanism must accept lambdas, function pointers, and compatible function objects.
-
-The intended declaration shape is:
+The callback mechanism accepts lambdas, function pointers, and compatible function objects.
 
 ```cpp
 PARAMOUNT_SETTING(int, Width, 1280)
@@ -130,93 +129,73 @@ settings.Window.Width.OnChanged(&HandleWidthChanged);
 settings.Window.Width.OnApply(&ApplyWindowWidth);
 ```
 
-Member functions can be connected through an explicit object and member-function pointer overload, or through a native C++ lambda capture. No C#-style lambda syntax is required.
+Member functions can be connected through an explicit object and member-function pointer overload, or through a native C++ lambda capture.
 
 Callback semantics:
 
-- `OnChanged(previous, current)`: called after an accepted value change.
+- `OnChanged(previous, current)`: called after an accepted value change, but not when the value is unchanged.
 - `OnApply(value)`: called when the setting is explicitly applied.
-- `Validate(value)`: rejects or accepts a candidate before mutation.
+- `Validate(value)`: rejects or accepts a candidate before mutation and verifies the default and current values when installed.
+- `ClearOnChanged()`, `ClearOnApply()`, and `ClearValidator()`: clear the corresponding callbacks or validator.
 
-Callback lists are snapshotted before dispatch. The snapshot retains shared callback objects, so callbacks may register or clear callbacks during dispatch without invalidating the active iteration, and mutable callable state persists between invocations. If a change callback throws, the accepted value remains stored, the exception propagates, and remaining callbacks in that dispatch are skipped. Validators should be deterministic and free of side effects.
+Callback lists are snapshotted before dispatch. The snapshot retains shared callback objects, so callbacks may register or clear callbacks during dispatch without invalidating the active iteration, and mutable callable state persists between invocations. If a change callback throws, the accepted value remains stored, the exception propagates, and remaining callbacks in that dispatch are skipped. If an apply callback throws, the exception propagates and remaining callbacks in that dispatch are skipped.
 
-An additional reset callback is not needed initially because reset uses the normal mutation path and therefore triggers change notification when the value changes.
+Validators should be deterministic and free of side effects. The JSON adapter can evaluate a validator more than once during a restore operation.
 
 ## 7. Metadata and Dynamic Access
 
-Each generated node exposes its name, kind, type information, parent, and children. A setting node also exposes a type-erased value interface for generic tools and serialization adapters.
+Each generated node exposes its declared name, serialization name, kind, parent relationship, and children. A setting node also exposes a type-erased value interface for generic tools and serialization adapters.
 
-The metadata tree supports optional dynamic lookup by path, enumeration, inspection, and generic editing. These features are secondary: they must not impose string identifiers on the normal typed API.
+The current implementation uses `std::any` for type-erased values and `std::type_info` / RTTI for runtime type identification. Consumers must compile with RTTI enabled.
 
-Names generated from C++ member declarations are suitable defaults for serialization keys. Consumers may need an explicit stable serialization name to preserve file compatibility when a C++ member is renamed. That override must remain optional.
+The metadata tree supports enumeration and optional dynamic lookup by a dot-separated path. `FindSetting(category, path)` resolves declared C++ member names. It does not resolve `.Named()` serialization-name overrides. Dynamic access is secondary and must not impose string identifiers on the normal typed API.
 
-The metadata representation must not require RTTI if an equivalent type-erasure mechanism can be kept simple. If `std::type_index` is used, the supported compiler and shared-library constraints must be documented.
+Names generated from C++ member declarations are the default serialization names. Consumers can override a setting's serialization name with `.Named("stable_name")` or `SetSerializationName("stable_name")` to preserve document compatibility when a C++ member is renamed. Sibling names in each category must remain unique for JSON serialization.
 
-## 8. Serialization
+## 8. Serialization Boundary
 
-The core library must not depend on JSON, TOML, YAML, XML, or a particular file API.
+The core library does not depend on JSON, TOML, YAML, XML, or a particular file API.
 
-Serialization adapters traverse the metadata tree and use a converter registry to translate exact C++ types to and from a format-specific value representation.
-
-The converter abstraction is format-neutral at the core boundary. Each adapter supplies its own format value type and converter registry.
-
-Expected built-in converter coverage:
-
-- `bool`
-- Signed and unsigned integral types
-- `float` and `double`
-- `std::string`
-- Enums through an explicit enum mapping or a user-supplied converter
-- Standard containers when their element types have converters
-
-Enums should prefer stable textual names when a mapping is registered. Numeric enum serialization may be offered explicitly, but should not be silently assumed to be stable across source changes.
-
-User-defined types are supported by registering or specializing a converter. The core must not pretend arbitrary C++ structures can be reflected or serialized automatically in C++20.
-
-Serialization should preserve the category hierarchy. Root settings are written at the document root; category members become nested objects. Unknown keys, missing settings, invalid values, and unsupported document versions need explicit, configurable handling.
+The core exposes metadata and type-erased setting values. Format-specific adapters traverse that metadata and maintain their own converter registries and format value types. The core does not currently provide a shared, format-neutral converter registry.
 
 File I/O remains outside the core. An adapter may serialize to and deserialize from an in-memory document; the application chooses paths and storage policy.
 
 ## 9. Optional JSON Adapter
 
-The nlohmann/json integration remains optional. It should consume the metadata tree and use JSON converters without introducing JSON types into the core public headers.
+The optional nlohmann/json adapter is provided by `<Paramount/adapters/json.h>` and the `Paramount::Json` CMake target. Enabling it requires nlohmann/json 3.11 or newer. The core target does not require that dependency.
 
-The JSON document should include a format version and a nested settings object. Stable serialization names must be independent of C++ member names when explicitly configured.
+The adapter's codec registry provides converters for boolean, character, signed and unsigned integral, floating-point, and string types. Enums can be mapped to stable textual names with `RegisterEnum<T>()`. Application-defined types can register explicit encoders and decoders with `Register<T>()`, or use `RegisterDefault<T>()` when nlohmann/json already supports the type.
 
-The adapter should support default converters for fundamental types and strings. Enum mappings and custom user-defined converters must be supported without modifying the adapter implementation.
+The JSON document contains an integer `version` and an object named `settings`. Root settings are stored directly in `settings`; categories become nested JSON objects. The current format version is 1.
+
+Deserialization reports explicit statuses for malformed documents, unsupported versions, unknown settings, missing converters, invalid values, and invalid settings schemas. It decodes the document and pre-validates all decoded values before applying any of them. A decode or preflight validation failure leaves setting values unchanged. Validators are evaluated again during application to preserve the normal `Set()` contract. If a change callback throws during application, values already applied are not rolled back because callback side effects cannot be made transactional.
+
+Serialization rejects duplicate sibling names before writing the document. Deserialization rejects a settings schema with duplicate sibling names before applying values. The application remains responsible for file I/O and for calling `MarkSaved()` after successful persistence.
 
 ## 10. C++20 Constraints
 
-C++20 has no standard facility for enumerating arbitrary data members of a class. The public declaration macros must emit both the actual member and the metadata registration. This is generated metadata, not general-purpose reflection.
+C++20 has no standard facility for enumerating arbitrary data members of a class. The public declaration macros emit both the actual member and its metadata registration. This is generated metadata, not general-purpose reflection.
 
-The category macro must be tested with nested categories, mixed root/category declarations, callbacks, validators, custom types, multiple translation units, and supported compilers.
-
-Do not add a reflection dependency until a prototype demonstrates a concrete benefit that cannot be achieved with the declaration macros.
+The macro declarations are validated through the project's compiler test matrix. The implementation should continue to avoid a reflection dependency unless a tested prototype demonstrates a concrete benefit that cannot be achieved with the declaration macros.
 
 ## 11. Compatibility and Migration
 
-The 0.1.0 preview is not API-stable and is intentionally being superseded. The new declarative API is a breaking redesign.
+The 0.1.0 preview is not API-stable and is intentionally superseded. The declarative API is a breaking redesign and is not source-compatible with the previous Registry-centered API.
 
-The previous `Setting<T>`, `Registry`, `Registration`, snapshot, and JSON adapter implementation must not constrain the new public API. Reuse behavior only when it fits the declarative ownership model and can be simplified.
+The old `Setting<T>`, `Registry`, `Registration`, snapshot, and JSON adapter model is not part of the new public API. Existing applications must redeclare settings as members of a `Paramount::Settings`-derived type and update code to use direct member access.
 
-The new release should clearly document that the old preview API is not source-compatible. Migration guidance should focus on the new direct-member declarations and, where practical, conversion of old flat JSON documents into the new hierarchical format.
+The JSON document structure is also different: the new adapter uses a versioned `settings` object and nested category objects. Existing preview JSON files may require an application-specific conversion before they can be loaded by the new adapter.
 
-## 12. Validation Priorities
+## 12. Validation Coverage
 
-Before considering the API stable, test:
+The current project validation includes:
 
-1. Root-level settings without categories.
-2. Mixed root settings and categories.
-3. Nested categories.
-4. Independent settings instances.
-5. Built-in scalar types and strings.
-6. Enum converters and unknown enum values.
-7. Custom converters for user-defined types.
-8. Inline lambdas, function pointers, function objects, and member callbacks.
-9. Validation rejection and callback ordering.
-10. Reset, dirty tracking, and saved baselines.
-11. Serialization round trips and malformed documents.
-12. Stable serialization names and version handling.
-13. Destruction order and callback capture lifetime.
-14. Multiple translation units and supported compilers.
-15. Installed-package consumer tests.
+- Root-level settings, mixed root/category declarations, and nested categories.
+- Independent settings instances.
+- Built-in scalar values, strings, enum mappings, and custom JSON converters.
+- Inline callbacks, function pointers, function objects, and member-function callbacks.
+- Validator rejection, callback mutation during dispatch, stateful callbacks, and callback exception behavior.
+- Reset, modified-state tracking, and saved baselines.
+- JSON round trips, malformed documents, unknown settings, unsupported versions, missing converters, invalid values, and duplicate serialization names.
+- Installed-package consumer tests for the core package and optional JSON adapter.
+- Core CI builds and tests on Windows, Linux, and macOS; the optional JSON adapter and its installed consumer are tested on Linux.
