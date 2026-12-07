@@ -1,10 +1,14 @@
 # C++ API Reference
 
-The API reference is generated from the public headers with Doxygen.
+The complete API reference is generated from the public headers with Doxygen. It includes namespaces, classes, functions, types, files, and the optional JSON adapter.
 
-[Open the generated API reference](api/index.html)
+<div class="api-reference-cta" markdown>
 
-The reference documents the public Setting, Registry, Registration, snapshot, category, and JSON adapter APIs. Use the guides for practical examples:
+[Open the API Reference](api/index.html){ .md-button .md-button--primary }
+
+</div>
+
+Use the guides for practical examples and integration:
 
 - [Getting Started](getting-started.md)
 - [Usage Guide](USAGE.md)
