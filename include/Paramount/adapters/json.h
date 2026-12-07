@@ -5,6 +5,7 @@
 #include <nlohmann/json.hpp>
 
 #include <any>
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <initializer_list>
@@ -30,12 +31,22 @@ namespace Paramount::Adapters::Json
         CodecRegistry()
         {
             RegisterDefault<bool>();
+            RegisterDefault<char>();
+            RegisterDefault<signed char>();
+            RegisterDefault<unsigned char>();
+            RegisterDefault<short>();
+            RegisterDefault<unsigned short>();
             RegisterDefault<int>();
             RegisterDefault<unsigned int>();
+            RegisterDefault<long>();
+            RegisterDefault<unsigned long>();
+            RegisterDefault<long long>();
+            RegisterDefault<unsigned long long>();
             RegisterDefault<std::int64_t>();
             RegisterDefault<std::uint64_t>();
             RegisterDefault<float>();
             RegisterDefault<double>();
+            RegisterDefault<long double>();
             RegisterDefault<std::string>();
         }
 
@@ -89,6 +100,9 @@ namespace Paramount::Adapters::Json
         void RegisterEnum(std::initializer_list<std::pair<T, std::string_view>> values)
             requires std::is_enum_v<T>
         {
+            if (values.size() == 0)
+                throw std::invalid_argument{ "At least one enum value must be registered." };
+
             std::map<T, std::string> names;
             std::map<std::string, T, std::less<>> valuesByName;
 
