@@ -10,6 +10,7 @@
 #include <functional>
 #include <initializer_list>
 #include <map>
+#include <set>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -185,7 +186,8 @@ namespace Paramount::Adapters::Json
         UnsupportedVersion,
         UnknownSetting,
         MissingConverter,
-        InvalidValue
+        InvalidValue,
+        InvalidSettingsSchema
     };
 
     struct DeserializeOptions
@@ -210,6 +212,39 @@ namespace Paramount::Adapters::Json
 
     namespace Detail
     {
+        inline std::string FindDuplicateSerializationName(
+            const Category& category,
+            std::string_view parentPath = {}
+        )
+        {
+            std::set<std::string> names;
+
+            for (const Node* node : category.GetChildren())
+            {
+                const std::string& name = node->GetSerializationName();
+
+                const std::string currentPath = parentPath.empty()
+                    ? name
+                    : std::string{ parentPath } + "." + name;
+
+                if (!names.insert(name).second)
+                    return currentPath;
+
+                if (node->GetKind() == NodeKind::Category)
+                {
+                    const std::string duplicatePath = FindDuplicateSerializationName(
+                        static_cast<const Category&>(*node),
+                        currentPath
+                    );
+
+                    if (!duplicatePath.empty())
+                        return duplicatePath;
+                }
+            }
+
+            return {};
+        }
+
         inline void SerializeCategory(
             const Category& category,
             JsonValue& output,
@@ -352,6 +387,15 @@ namespace Paramount::Adapters::Json
 
     inline JsonValue Serialize(const Settings& settings, const CodecRegistry& codecs)
     {
+        const std::string duplicatePath = Detail::FindDuplicateSerializationName(settings);
+
+        if (!duplicatePath.empty())
+        {
+            throw std::invalid_argument{
+                "Duplicate serialization name at path: " + duplicatePath
+            };
+        }
+
         JsonValue document = JsonValue::object();
         JsonValue values = JsonValue::object();
 
@@ -390,6 +434,18 @@ namespace Paramount::Adapters::Json
                 0,
                 {},
                 "The JSON document version is not supported."
+            };
+        }
+
+        const std::string duplicatePath = Detail::FindDuplicateSerializationName(settings);
+
+        if (!duplicatePath.empty())
+        {
+            return {
+                DeserializeStatus::InvalidSettingsSchema,
+                0,
+                duplicatePath,
+                "The settings schema contains duplicate serialization names."
             };
         }
 
