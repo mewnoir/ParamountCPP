@@ -17,6 +17,17 @@ struct Color
     int Blue = 0;
 };
 
+struct UnregisteredType
+{
+    int Value = 0;
+};
+
+class MissingConverterSettings : public Paramount::Settings
+{
+public:
+    PARAMOUNT_SETTING(UnregisteredType, Value, UnregisteredType{});
+};
+
 class DuplicateRootSettings : public Paramount::Settings
 {
 public:
@@ -140,6 +151,120 @@ int main()
     assert(settings.Graphics.Accent.Get().Red == 10);
     assert(settings.Graphics.Accent.Get().Green == 20);
     assert(settings.Graphics.Accent.Get().Blue == 30);
+
+    JsonValue malformedDocument = JsonValue::object();
+    const DeserializeResult malformedResult = Deserialize(
+        settings,
+        malformedDocument,
+        codecs
+    );
+
+    assert(malformedResult.Status == DeserializeStatus::InvalidDocument);
+
+    JsonValue unsupportedVersionDocument = document;
+    unsupportedVersionDocument["version"] = CurrentFormatVersion + 1;
+
+    const DeserializeResult unsupportedVersionResult = Deserialize(
+        settings,
+        unsupportedVersionDocument,
+        codecs
+    );
+
+    assert(unsupportedVersionResult.Status == DeserializeStatus::UnsupportedVersion);
+
+    JsonValue unknownSettingDocument = document;
+    unknownSettingDocument["settings"]["unknown_setting"] = 42;
+
+    const DeserializeResult unknownSettingResult = Deserialize(
+        settings,
+        unknownSettingDocument,
+        codecs
+    );
+
+    assert(unknownSettingResult.Status == DeserializeStatus::UnknownSetting);
+    assert(unknownSettingResult.FailedPath == "unknown_setting");
+
+    DeserializeOptions ignoreUnknownOptions;
+    ignoreUnknownOptions.IgnoreUnknownSettings = true;
+
+    const DeserializeResult ignoredUnknownResult = Deserialize(
+        settings,
+        unknownSettingDocument,
+        codecs,
+        ignoreUnknownOptions
+    );
+
+    assert(ignoredUnknownResult.Succeeded());
+    assert(ignoredUnknownResult.RestoredCount == 5);
+
+    JsonValue unknownEnumDocument = document;
+    unknownEnumDocument["settings"]["Graphics"]["Quality"] = "Ultra";
+
+    const DeserializeResult unknownEnumResult = Deserialize(
+        settings,
+        unknownEnumDocument,
+        codecs
+    );
+
+    assert(unknownEnumResult.Status == DeserializeStatus::InvalidValue);
+    assert(unknownEnumResult.FailedPath == "Graphics.Quality");
+
+    JsonValue invalidColorDocument = document;
+    invalidColorDocument["settings"]["Graphics"]["Accent"] = JsonValue::object();
+
+    const DeserializeResult invalidColorResult = Deserialize(
+        settings,
+        invalidColorDocument,
+        codecs
+    );
+
+    assert(invalidColorResult.Status == DeserializeStatus::InvalidValue);
+    assert(invalidColorResult.FailedPath == "Graphics.Accent");
+
+    ApplicationSettings invalidEnumSettings;
+    invalidEnumSettings.Graphics.Quality.Set(
+        static_cast<GraphicsQuality>(99)
+    );
+
+    bool invalidEnumSerializationRejected = false;
+
+    try
+    {
+        Serialize(invalidEnumSettings, codecs);
+    }
+    catch (const std::invalid_argument&)
+    {
+        invalidEnumSerializationRejected = true;
+    }
+
+    assert(invalidEnumSerializationRejected);
+
+    MissingConverterSettings missingConverterSettings;
+    const JsonValue missingConverterDocument{
+        { "version", CurrentFormatVersion },
+        { "settings", { { "Value", 7 } } }
+    };
+
+    const DeserializeResult missingConverterResult = Deserialize(
+        missingConverterSettings,
+        missingConverterDocument,
+        codecs
+    );
+
+    assert(missingConverterResult.Status == DeserializeStatus::MissingConverter);
+
+    bool missingConverterSerializationRejected = false;
+
+    try
+    {
+        Serialize(missingConverterSettings, codecs);
+    }
+    catch (const std::invalid_argument&)
+    {
+        missingConverterSerializationRejected = true;
+    }
+
+    assert(missingConverterSerializationRejected);
 
     settings.AValue.Set(5);
 
