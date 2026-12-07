@@ -103,6 +103,17 @@ settings.WindowWidth.OnApply(
 );
 ```
 
+An existing instance method can be bound without writing a forwarding lambda:
+
+```cpp
+settings.WindowWidth.OnChanged(
+    this,
+    &Application::HandleWindowWidthChanged
+);
+```
+
+The object pointer is non-owning. It must remain valid whenever the callback can run.
+
 A callback capturing an object does not extend that object's lifetime. Remove or clear callbacks before destroying any captured object if the setting may outlive it.
 
 - `OnChanged(previous, current)` runs after an accepted value change.
