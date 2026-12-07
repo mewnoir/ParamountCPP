@@ -2,7 +2,37 @@
 
 #include <cassert>
 #include <memory>
+#include <stdexcept>
 #include <string>
+
+struct ThrowingMoveValue
+{
+    int Value = 0;
+    static inline bool ThrowOnCopy = false;
+
+    ThrowingMoveValue() = default;
+
+    explicit ThrowingMoveValue(int value)
+        : Value(value)
+    {
+    }
+
+    ThrowingMoveValue(const ThrowingMoveValue& other)
+        : Value(other.Value)
+    {
+        if (ThrowOnCopy)
+            throw std::runtime_error{ "Copy construction failed." };
+    }
+
+    ThrowingMoveValue(ThrowingMoveValue&& other) noexcept(false)
+        : Value(other.Value)
+    {
+        other.Value = -1;
+    }
+
+    ThrowingMoveValue& operator=(const ThrowingMoveValue&) = default;
+    ThrowingMoveValue& operator=(ThrowingMoveValue&&) = default;
+};
 
 enum class Quality
 {
@@ -50,8 +80,48 @@ public:
     int LastWidthChange = 0;
 };
 
+void VerifyMoveExceptionSafety()
+{
+    Paramount::Category parent;
+    Paramount::Setting<ThrowingMoveValue> original{
+        &parent,
+        "Value",
+        ThrowingMoveValue{ 7 }
+    };
+
+    ThrowingMoveValue::ThrowOnCopy = true;
+
+    bool moveRejected = false;
+
+    try
+    {
+        Paramount::Setting<ThrowingMoveValue> moved{ std::move(original) };
+    }
+    catch (const std::runtime_error&)
+    {
+        moveRejected = true;
+    }
+
+    ThrowingMoveValue::ThrowOnCopy = false;
+
+    assert(moveRejected);
+    assert(parent.GetChildren().size() == 1);
+    assert(parent.GetChildren().front() == &original);
+    assert(Paramount::FindSetting(parent, "Value") == &original);
+    assert(original.Get().Value == 7);
+
+    Paramount::Setting<ThrowingMoveValue> moved{ std::move(original) };
+
+    assert(parent.GetChildren().size() == 1);
+    assert(parent.GetChildren().front() == &moved);
+    assert(Paramount::FindSetting(parent, "Value") == &moved);
+    assert(moved.Get().Value == 7);
+}
+
 int main()
 {
+    VerifyMoveExceptionSafety();
+
     ApplicationSettings first;
     ApplicationSettings second;
 
