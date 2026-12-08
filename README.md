@@ -6,8 +6,6 @@ A lightweight C++20 library for declaring strongly typed application settings.
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-blue.svg)](https://en.cppreference.com/w/cpp/20)
 [![CMake](https://img.shields.io/badge/CMake-3.22.1%2B-064F8C.svg)](https://cmake.org/)
 
-> **Development status:** The declarative API is under active development and is not ready for production adoption. It supersedes the previous 0.1.0 preview API. No stable release is available.
-
 ParamountCPP is built around direct C++ member access, optional categories, declarative callbacks, and format-independent serialization.
 
 ## API
