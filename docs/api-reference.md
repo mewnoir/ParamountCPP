@@ -4,7 +4,7 @@ The complete API reference is generated from the public headers with Doxygen. It
 
 <div class="api-reference-cta" markdown>
 
-[Open the API Reference](api/index.html){ .md-button .md-button--primary }
+[Open the API Reference](../api/index.html){ .md-button .md-button--primary }
 
 </div>
 
