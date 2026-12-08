@@ -1,6 +1,6 @@
 # Using ParamountCPP
 
-This guide describes the declarative settings API currently under development. The API is a preview and may change before its first stable release.
+This guide describes the declarative settings API and its runtime behavior.
 
 ## Declare settings
 
@@ -157,7 +157,6 @@ Lookup paths use declared C++ member names, not JSON serialization-name override
 
 ## Current limitations
 
-- The declarative API is under active development.
 - The JSON adapter is optional and requires nlohmann/json 3.11 or newer when enabled.
 - Settings values must be copy constructible and copy assignable.
 - The metadata declaration macros generate metadata for declared members; they are not general-purpose C++ reflection.
