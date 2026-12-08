@@ -1,8 +1,5 @@
 # Getting Started
 
-!!! warning "Development preview"
-    The declarative API is under active development and is not ready for production adoption. It supersedes the previous 0.1.0 preview API. No stable release is available.
-
 ## Requirements
 
 - A C++20-compatible compiler
@@ -84,7 +81,7 @@ cmake -S . -B build -DCMAKE_PREFIX_PATH="path/to/ParamountCPP/out/install"
 cmake --build build --config Debug
 ```
 
-Replace the prefix with the actual installation directory. The package is not published as a stable release yet, so source installation is currently the supported way to try the redesigned API.
+Replace the prefix with the actual installation directory. Until distribution packages are provided, build and install ParamountCPP from source using the commands above.
 
 ## Next steps
 
