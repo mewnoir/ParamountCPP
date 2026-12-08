@@ -4,8 +4,16 @@ on:
   push:
     branches:
       - master
-      - release/0.1.0-preparation
-      - "redesign/**"
+    paths:
+      - "Doxyfile"
+      - "docs/**"
+      - "include/Paramount/**"
+      - "mkdocs.yml"
+      - "requirements-docs.txt"
+      - ".github/workflows/docs.yml"
+  pull_request:
+    branches:
+      - master
     paths:
       - "Doxyfile"
       - "docs/**"
