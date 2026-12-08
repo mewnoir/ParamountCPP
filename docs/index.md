@@ -6,9 +6,6 @@ ParamountCPP is a C++20 library built around direct, strongly typed settings mem
 
 </div>
 
-!!! warning "Development preview"
-    The declarative API is under active development and is not ready for production adoption. It supersedes the previous 0.1.0 preview API. No stable release is available.
-
 ## The essentials
 
 - **Direct typed access:** use ordinary C++ member names instead of string keys.
