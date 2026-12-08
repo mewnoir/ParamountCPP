@@ -2,9 +2,9 @@
 
 All notable changes to ParamountCPP are documented in this file.
 
-## [0.2.0] - Unreleased
+## [0.2.0] - 2026-12-07
 
-The 0.2.0 development line replaces the Registry-centered preview API with a declarative, member-based settings model. This version is not a stable release.
+The first stable release of ParamountCPP introduces a declarative, member-based settings model. It replaces the Registry-centered preview API from 0.1.0.
 
 ### Added
 
