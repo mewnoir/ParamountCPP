@@ -43,7 +43,6 @@ settings.VSync = false;
 
 - [Getting Started](getting-started.md)
 - [Usage Guide](USAGE.md)
-- [Architecture](ARCHITECTURE.md)
 - [JSON Adapter](JSON_ADAPTER.md)
 - [Changelog](changelog.md)
 - [C++ API Reference](api-reference.md)
